@@ -367,7 +367,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=0,
         help="same for every topology; 0 turns thinking off (default)",
     )
-    p.add_argument("--max-output-tokens", type=int, default=4096)
+    p.add_argument("--max-output-tokens", type=int, default=2048)
     p.add_argument(
         "--temperature",
         type=float,
@@ -382,6 +382,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="only rebuild <out>/results.csv from the traces",
     )
     a = p.parse_args(argv)
+    sys.stdout.reconfigure(line_buffering=True)  # progress shows up in log files
 
     if a.summarize:
         print(summarize(a.out))

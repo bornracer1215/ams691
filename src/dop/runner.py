@@ -28,7 +28,12 @@ class RunConfig:
     temperature: float | None = None
     # Not 0: gemini-3.5-flash-lite cannot disable thinking (clients/gemini.py)
     thinking_budget: int = 1024
-    max_output_tokens: int = 4096  # visible output per model call
+    # Visible output per model call. Every call reserves this much, and an
+    # agent takes a step only with ~2x a call's reservation left, so it
+    # sets how many steps a budget slice allows. 2048: in the vLLM pilot
+    # (Qwen3.5-9B, ClassEval-Pro) the p90 reply was ~1.3k and 98% fit; at
+    # 4096, fan-out agents at 30k could not take a single tool step.
+    max_output_tokens: int = 2048
     out_dir: Path = Path("runs")
 
 
