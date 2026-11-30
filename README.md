@@ -60,6 +60,19 @@ Spot VM reclaimed) the batch stops; restart the server, update
 `--summarize` only rebuilds `results.csv`. Thinking is off by default
 (`--thinking-budget 0`), the same for every topology.
 
+## Analysis
+
+```bash
+python -m dop.analysis runs/full_classeval runs/full_livesql --frontier frontier.csv > results.md
+```
+
+Per benchmark, difficulty stratum and cap: mean score with a 95%
+bootstrap CI over tasks (seeds averaged within a task first), each
+topology minus Single on the same tasks with a sign-flip permutation
+p-value (Holm-corrected within a cap), tokens spent, halted share, and
+whether the point is on the cost-vs-correctness frontier. Tasks every
+topology solves or fails are listed as saturated. Standard library only.
+
 ## Benchmarks
 
 Both are pinned (commit/revision hash + sha256 per file) and download
