@@ -340,6 +340,10 @@ def make_llm(provider: str, model: str | None) -> LLMClient:
         from .clients.gemini import GeminiClient
 
         return GeminiClient(model) if model else GeminiClient()
+    if provider == "openrouter":
+        from .clients.openrouter import OpenRouterClient
+
+        return OpenRouterClient(model=model)
     raise SystemExit(f"unknown provider {provider!r}")
 
 
@@ -359,7 +363,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--topologies", default=",".join(TOPOLOGIES))
     p.add_argument("--caps", type=_ints, default=[60_000])
     p.add_argument("--seeds", type=_ints, default=[0])
-    p.add_argument("--provider", default="vllm", choices=["vllm", "gemini"])
+    p.add_argument(
+        "--provider", default="vllm", choices=["vllm", "gemini", "openrouter"]
+    )
     p.add_argument("--model", help="default: the provider's (vLLM: what it serves)")
     p.add_argument(
         "--thinking-budget",
