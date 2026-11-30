@@ -31,7 +31,7 @@ class RunConfig:
     # Visible output per model call. Every call reserves this much, and an
     # agent takes a step only with ~2x a call's reservation left, so it
     # sets how many steps a budget slice allows. 2048: in the vLLM pilot
-    # (Qwen3.5-9B, ClassEval-Pro) the p90 reply was ~1.3k and 98% fit; at
+    # (Qwen3.5-9B, ClassEval-Pro) the p90 reply was 1.4k and 95% fit; at
     # 4096, fan-out agents at 30k could not take a single tool step.
     max_output_tokens: int = 2048
     out_dir: Path = Path("runs")
