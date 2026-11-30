@@ -1,0 +1,9 @@
+model Qwen/Qwen3.5-9B, context window 32768
+72 runs, 0 already done, 72 to run
+[1/72] best_of_n__classeval_pro__0__c30000__s0: score=0.00 spent=9773/30000 halted (35s, eta 41m)
+[2/72] best_of_n__classeval_pro__4__c30000__s0: score=0.20 spent=9879/30000 halted (38s, eta 22m)
+[3/72] single__classeval_pro__0__c30000__s0: score=0.00 spent=5086/30000 (62s, eta 24m)
+[4/72] best_of_n__classeval_pro__15__c30000__s0: score=1.00 spent=10995/30000 halted (44s, eta 23m)
+[5/72] debate__classeval_pro__0__c30000__s0: score=0.00 spent=23502/30000 halted (98s, eta 22m)
+[6/72] debate__classeval_pro__4__c30000__s0: score=0.30 spent=23361/30000 halted (100s, eta 18m)
+[7/72] best_of_n__classeval_pro__31__c30000__s0: score=0.64 spent=9853/30000 halted (32s, eta 20m)
