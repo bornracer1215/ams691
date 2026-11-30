@@ -95,3 +95,14 @@ def test_paired_difference_frontier_and_saturation(tmp_path):
     assert (flat, n) == (["b/4"], 4)
     md = report(rows, 1)
     assert "1 runs not ok" in md and "| debate |" in md
+
+
+def test_power_projection_is_labelled_and_sized(tmp_path):
+    from dop.analysis import power_table
+
+    write_results(tmp_path / "results.csv", make_rows())
+    rows, _ = load([tmp_path])
+    md = power_table(rows)
+    assert "Projection" in md and "not a result" in md
+    # differences 0.1, 0.1, 0.1, 0: sd 0.05 -> n(0.10) = ceil((2.8*0.05/0.1)^2) = 2
+    assert "| b | 1,000 | debate | 4 | 0.050 | 2 | 8 |" in md

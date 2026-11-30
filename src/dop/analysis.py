@@ -20,6 +20,12 @@ at every cap carry no comparison and are listed, so the reader can see
 how much of the suite discriminates.
 
 Only status "ok" runs count; others are reported as a count to re-run.
+
+--power adds a PROJECTION, labelled as such: from the observed spread of
+paired per-task differences, the number of tasks a paired comparison
+would need to detect a true difference of 0.05 or 0.10 with 80% power
+at alpha 0.05 (normal approximation, n = ((z_.975 + z_.8) * sd / delta)^2).
+It is a planning estimate from pilot variance, not a result.
 """
 
 from __future__ import annotations
@@ -27,6 +33,7 @@ from __future__ import annotations
 import argparse
 import csv
 import itertools
+import math
 import random
 import statistics as st
 import sys
@@ -271,6 +278,44 @@ def report(rows: Sequence[dict], skipped: int) -> str:
     return "\n".join(out)
 
 
+Z_ALPHA = 1.959964  # two-sided 0.05
+Z_POWER = 0.841621  # 80% power
+
+
+def power_table(rows: Sequence[dict]) -> str:
+    tasks = per_task(rows)
+    out = [
+        "## Projection: tasks needed to detect a difference (not a result)",
+        "",
+        "From the spread (SD) of each topology's per-task score difference to "
+        "Single in these runs; n = ((1.96 + 0.84) x SD / delta)^2.",
+        "",
+        "| Benchmark | Cap | Topology | Tasks observed | SD of difference "
+        "| n for delta 0.10 | n for delta 0.05 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for bench in sorted({k[0] for k in tasks}):
+        for cap in sorted({k[2] for k in tasks if k[0] == bench}):
+            base = {k[3]: v for k, v in tasks.items()
+                    if k[:3] == (bench, BASELINE, cap)}  # fmt: skip
+            for t in sorted({k[1] for k in tasks if k[0] == bench}, key=_order):
+                if t == BASELINE:
+                    continue
+                other = {k[3]: v for k, v in tasks.items() if k[:3] == (bench, t, cap)}
+                common = sorted(set(base) & set(other))
+                if len(common) < 3:
+                    continue
+                sd = st.stdev(other[k]["score"] - base[k]["score"] for k in common)
+                need = [
+                    math.ceil(((Z_ALPHA + Z_POWER) * sd / d) ** 2) for d in (0.10, 0.05)
+                ]
+                out.append(
+                    f"| {bench} | {cap:,} | {t} | {len(common)} | {sd:.3f} "
+                    f"| {need[0]} | {need[1]} |"
+                )
+    return "\n".join(out) + "\n"
+
+
 def frontier_csv(rows: Sequence[dict], dest: Path) -> None:
     tasks = per_task(rows)
     with dest.open("w", newline="", encoding="utf-8") as fh:
@@ -292,12 +337,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     p.add_argument("paths", nargs="+", type=Path, help="run dirs or results.csv files")
     p.add_argument("--frontier", type=Path, help="also write the frontier points here")
+    p.add_argument(
+        "--power",
+        action="store_true",
+        help="append the tasks-needed projection (labelled as one)",
+    )
     a = p.parse_args(argv)
     rows, skipped = load(a.paths)
     if not rows:
         print("no ok runs found", file=sys.stderr)
         return 1
     print(report(rows, skipped))
+    if a.power:
+        print(power_table(rows))
     if a.frontier:
         frontier_csv(rows, a.frontier)
     return 0
