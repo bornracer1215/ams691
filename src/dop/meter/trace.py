@@ -157,6 +157,11 @@ class TraceWriter:
             {"from": frm, "to": to, "chars": chars, "msg_kind": kind},
         )
 
+    def submit_rejected(self, *, agent_id: str, reason: str) -> None:
+        """A voluntary submit refused by the topology's rule (e.g. the
+        supervisor submitting before it delegated). The call was charged."""
+        self._emit("submit_rejected", {"agent_id": agent_id, "reason": reason})
+
     def halt(
         self,
         *,

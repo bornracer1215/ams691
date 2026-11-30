@@ -75,6 +75,7 @@ RESULT_FIELDS = [
     "overshoot",
     "context_halts",
     "budget_halts",
+    "submits_rejected",
     "wall_s",
 ]
 
@@ -322,6 +323,7 @@ def _row(path: Path) -> dict[str, Any] | None:
         "overshoot": ledger.get("overshoot"),
         "context_halts": sum(h.get("reason") == "context_window" for h in halts),
         "budget_halts": sum(h.get("reason") == "budget_exhausted" for h in halts),
+        "submits_rejected": sum(r.get("kind") == "submit_rejected" for r in recs),
         "wall_s": recs[-1].get("t"),
     }
 
