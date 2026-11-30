@@ -65,6 +65,12 @@ class MeteredClient:
             seed=seed,
         )
 
+    @property
+    def context_window(self) -> int | None:
+        """Most tokens one call may hold, prompt plus output, when the
+        provider has a limit that matters at our caps; else None."""
+        return getattr(self.client, "context_window", None)
+
     def estimate(
         self,
         messages: Sequence[Message],

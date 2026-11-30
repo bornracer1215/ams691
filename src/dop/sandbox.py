@@ -1,4 +1,10 @@
-"""Run untrusted Python in a throwaway podman container, via llm-sandbox.
+"""Run untrusted Python in a throwaway container, via llm-sandbox.
+
+Backend: podman, or Docker where podman is missing (e.g. Docker Desktop
+or colima on macOS). DOP_SANDBOX_BACKEND=podman|docker overrides the
+choice. Both get the isolation below, except that under Docker the root
+filesystem is writable (see _runtime_configs); it is still discarded
+with the container after each call.
 
 Used by graders now and by the agents' tools later. Each call gets a fresh
 container that is removed afterwards, so nothing carries over between
@@ -21,6 +27,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import os
 import shutil
 import threading
 from collections.abc import Mapping, Sequence
@@ -115,14 +122,80 @@ def run_python(
     return ExecResult(**json.loads(line[len(_RESULT_TAG) :]))
 
 
+def backend() -> str | None:
+    """ "podman" or "docker": DOP_SANDBOX_BACKEND, else whichever CLI is
+    installed, podman first. None when neither is."""
+    choice = os.environ.get("DOP_SANDBOX_BACKEND")
+    if choice:
+        if choice not in ("podman", "docker"):
+            raise ValueError(f"DOP_SANDBOX_BACKEND={choice!r}: use podman or docker")
+        return choice
+    for name in ("podman", "docker"):
+        if shutil.which(name):
+            return name
+    return None
+
+
+def _docker_env() -> None:
+    """Prepare this process's Docker SDK environment.
+
+    Points the SDK at colima's socket when DOCKER_HOST is unset and the
+    default socket is missing: the SDK, unlike the docker CLI, does not
+    read docker contexts. And gives it an empty config: on a build the
+    SDK runs every credential helper in ~/.docker/config.json (e.g.
+    gcloud's, which fails without a fresh login), though our images only
+    pull public bases. The user's own config is left untouched."""
+    if not os.environ.get("DOCKER_HOST") and not Path("/var/run/docker.sock").exists():
+        sock = Path.home() / ".colima" / "default" / "docker.sock"
+        if sock.exists():
+            os.environ["DOCKER_HOST"] = f"unix://{sock}"
+    if not os.environ.get("DOCKER_CONFIG"):
+        from .tasks.fetch import cache_root
+
+        cfg = cache_root() / "docker-config"
+        cfg.mkdir(parents=True, exist_ok=True)
+        (cfg / "config.json").write_text("{}")
+        os.environ["DOCKER_CONFIG"] = str(cfg)
+
+
+def _runtime_configs(name: str) -> dict:
+    configs = {k: v for k, v in RUNTIME_CONFIGS.items() if k != "mounts"}
+    if name == "podman":
+        configs["mounts"] = list(RUNTIME_CONFIGS["mounts"])
+    else:
+        # Docker refuses to copy files into any container whose root is
+        # read-only, even onto a tmpfs, and llm-sandbox copies the program
+        # in. So under Docker the root stays writable; everything else
+        # (no network, no capabilities, nobody, limits, fresh container
+        # per call) is the same. Podman keeps the read-only root.
+        configs["read_only"] = False
+        # llm-sandbox then hands the copied files to the sandbox user with
+        # a root `chown` exec, which needs CAP_CHOWN. The program itself
+        # runs as nobody, whose capability sets are empty regardless.
+        configs["cap_add"] = ["CHOWN"]
+        # Nor can it copy onto a tmpfs, so /sandbox is the image's own
+        # directory (world-writable, see the Containerfiles); /tmp is a
+        # tmpfs, in the Docker SDK's form.
+        uid, gid = RUNTIME_CONFIGS["user"].split(":")
+        configs["tmpfs"] = {
+            m["target"]: f"size={m['size']},uid={uid},gid={gid},mode=1777"
+            for m in RUNTIME_CONFIGS["mounts"]
+            if m["target"] != "/sandbox"
+        }
+    return configs
+
+
 def _session(**source: str) -> SandboxSession:
     """A session on `image=...`, or on `dockerfile=...` to build one."""
+    name = backend() or "podman"
+    if name == "docker":
+        _docker_env()
     return SandboxSession(
-        backend="podman",
+        backend=name,
         lang="python",
         skip_environment_setup=True,  # the image already has everything
         keep_template=True,  # never delete the shared image on close
-        runtime_configs={**RUNTIME_CONFIGS, "mounts": list(RUNTIME_CONFIGS["mounts"])},
+        runtime_configs=_runtime_configs(name),
         **source,
     )
 
@@ -143,10 +216,11 @@ def _ensure_image(containerfile: Path) -> str:
     with _image_lock:
         if containerfile in _images_ready:
             return image
-        if shutil.which("podman") is None:
+        if backend() is None:
             raise RuntimeError(
-                "podman not found. Install it (https://podman.io/docs/installation); "
-                "on macOS/Windows also run `podman machine init` once."
+                "neither podman nor docker found. Install podman "
+                "(https://podman.io/docs/installation; on macOS/Windows also run "
+                "`podman machine init` once) or Docker."
             )
         logging.getLogger("llm_sandbox").setLevel(logging.WARNING)
         try:
@@ -154,9 +228,11 @@ def _ensure_image(containerfile: Path) -> str:
                 pass
         except Exception as e:
             raise RuntimeError(
-                "could not build or start the sandbox image. If podman is not "
-                "running: `systemctl --user enable --now podman.socket` on Linux, "
-                f"`podman machine start` on macOS/Windows. ({type(e).__name__}: {e})"
+                f"could not build or start the sandbox image with {backend()}. "
+                "If podman is not running: `systemctl --user enable --now "
+                "podman.socket` on Linux, `podman machine start` on macOS/Windows; "
+                "for Docker, start Docker Desktop or `colima start`. "
+                f"({type(e).__name__}: {e})"
             ) from e
         _images_ready.add(containerfile)
         return image

@@ -1,10 +1,11 @@
-"""The sandbox's isolation guarantees. Needs podman; skipped without it."""
+"""The sandbox's isolation guarantees. Needs podman or Docker; skipped
+without either."""
 
 import hashlib
 
 from conftest import requires_podman
 
-from dop.sandbox import run_python
+from dop.sandbox import backend, run_python
 from dop.tasks.classeval_pro import CONTAINERFILE
 
 pytestmark = requires_podman
@@ -38,8 +39,11 @@ def test_no_host_environment(monkeypatch):
 
 
 def test_root_filesystem_is_read_only():
+    """Read-only under podman; under Docker the root is writable only by
+    root, which the program is not (see dop.sandbox._runtime_configs)."""
     r = run("open('/usr/x', 'w')")
-    assert "Read-only file system" in r.stderr
+    expected = "Read-only file system" if backend() == "podman" else "Permission denied"
+    assert expected in r.stderr
 
 
 def test_calls_do_not_share_state():

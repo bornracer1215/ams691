@@ -4,3 +4,6 @@
 # with .python-version.
 FROM docker.io/library/python:3.14-slim
 WORKDIR /sandbox
+# writable by the sandbox user under Docker, which cannot copy files onto
+# a tmpfs; podman mounts a tmpfs here instead (dop.sandbox)
+RUN chmod 1777 /sandbox

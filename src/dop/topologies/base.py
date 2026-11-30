@@ -36,7 +36,10 @@ class Topology(ABC):
 
 
 def agent_summary(r: AgentResult) -> dict[str, Any]:
-    return {"source": r.source, "steps": r.steps}
+    d: dict[str, Any] = {"source": r.source, "steps": r.steps}
+    if r.submits_rejected:
+        d["submits_rejected"] = r.submits_rejected
+    return d
 
 
 def fan_out(

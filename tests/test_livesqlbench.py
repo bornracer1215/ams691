@@ -7,11 +7,13 @@ error handling) are the same. Downloads the pinned data once (~40 MB).
 """
 
 import dataclasses
+import json
 import sqlite3
 
 import pytest
 from conftest import requires_podman
 
+from dop.sandbox import TOOL_OUTPUT_CHARS
 from dop.tasks.livesqlbench import SUBSET, LiveSQLBench, gold_path
 
 
@@ -38,8 +40,8 @@ def test_subset_is_20_per_tier_without_duplicates(bench_and_task):
         assert t.data["difficulty_tier"].lower() == t.category
 
 
-def test_prompt_matches_upstream_shape(bench_and_task):
-    _, tasks = bench_and_task
+def test_one_shot_prompt_matches_upstream_shape():
+    tasks = LiveSQLBench(agentic=False).load(require_gold=False)
     p = tasks[0].prompt
     assert p.startswith("# Database Schema:\n")
     assert tasks[0].data["query"] in p
@@ -103,10 +105,80 @@ def test_custom_test_cases_are_executed(bench_and_task):
 @requires_podman
 def test_sql_tool_returns_rows_errors_and_discards_writes(bench_and_task):
     _, tasks = bench_and_task
-    (tool,) = tasks[0].tools
+    tool = tasks[0].tools[0]
     assert tool.name == "sql"
     out = tool.run({"query": "```sqlite\nSELECT 1 AS a, 'x;y' AS b;\n```"})
     assert "a | b\n1 | x;y\n(1 rows)" in out
     assert "error:" in tool.run({"query": "SELECT * FROM no_such_table"})
     tool.run({"query": "CREATE TABLE scratch(x)"})
     assert "no such table" in tool.run({"query": "SELECT * FROM scratch"})
+
+
+# -- agent setup: lookups instead of the 15-18k-token one-shot prompt --------
+
+
+@pytest.fixture(scope="module")
+def agentic():
+    return {t.id: t for t in LiveSQLBench().load(require_gold=False)}
+
+
+def lookup(task, tool, **args):
+    return next(t for t in task.tools if t.name == tool).run(args)
+
+
+def test_agent_prompt_is_short_and_names_the_tables(agentic):
+    t = agentic["livesqlbench/alien_2"]
+    assert len(t.prompt) < 3000, "the one-shot prompt was 15-18k tokens"
+    assert "- signals" in t.prompt and "`alien`" in t.prompt
+    assert t.data["query"] in t.prompt
+    assert "```sqlite" in t.prompt and not t.prompt.rstrip().endswith("```sqlite")
+    assert [x.name for x in t.tools] == [
+        "sql", "schema", "column_meanings", "knowledge", "knowledge_definition",
+    ]  # fmt: skip
+
+
+def test_lookups_return_the_upstream_data(agentic):
+    t = agentic["livesqlbench/alien_2"]
+    assert lookup(t, "schema", table="Signals").startswith('CREATE TABLE "signals"')
+    assert "First 3 rows" in lookup(t, "schema", table="signals")
+    assert lookup(t, "column_meanings", table="observatories").startswith(
+        "observstation: "
+    )
+    names = lookup(t, "knowledge").splitlines()
+    assert "Signal-to-Noise Quality Indicator (SNQI)" in names
+    entry = json.loads(
+        lookup(
+            t, "knowledge_definition", name="signal-to-noise quality indicator (snqi)"
+        )
+    )
+    assert "SnrRatio" in entry["definition"]
+
+
+def test_lookup_errors_guide_the_agent(agentic):
+    t = agentic["livesqlbench/alien_2"]
+    assert lookup(t, "schema", table="nope").startswith("error: no such table. Tables:")
+    assert lookup(t, "knowledge_definition", name="nope").startswith("error:")
+
+
+def test_every_lookup_fits_the_tool_output_limit(agentic):
+    """No topology may see a clipped lookup, on any subset database."""
+    seen = set()
+    for t in agentic.values():
+        db = t.data["selected_database"]
+        if db in seen:
+            continue
+        seen.add(db)
+        tables = [ln[2:] for ln in t.prompt.splitlines() if ln.startswith("- ")]
+        outs = [lookup(t, "knowledge")]
+        for table in tables:
+            outs += [lookup(t, "schema", table=table)]
+            outs += [lookup(t, "column_meanings", table=table)]
+        for name in outs[0].splitlines():
+            outs.append(lookup(t, "knowledge_definition", name=name))
+        assert max(map(len, outs)) <= TOOL_OUTPUT_CHARS, db
+
+
+def test_one_shot_prompt_still_available():
+    t = LiveSQLBench(agentic=False).load(require_gold=False)[0]
+    assert t.prompt.rstrip().endswith("```sqlite")
+    assert [x.name for x in t.tools] == ["sql"]

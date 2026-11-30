@@ -1,0 +1,5 @@
+run_id,status,topology,task_id,task_category,cap,seed,model,score,solved,halted,answered,spent,utilization,calls,prompt_tokens,completion_tokens,thinking_tokens,overshoot,context_halts,budget_halts,submits_rejected,wall_s
+best_of_n__classeval_pro__0__c60000__s0,ok,best_of_n,classeval_pro/0,small,60000,0,Qwen/Qwen3.5-9B,0.0,False,True,True,20113,0.3352,7,15876,4237,0,0,0,0,0,85.6363
+debate__classeval_pro__0__c60000__s0,ok,debate,classeval_pro/0,small,60000,0,Qwen/Qwen3.5-9B,0.0,False,True,True,24162,0.4027,7,20459,3703,0,0,0,0,0,106.8805
+single__classeval_pro__0__c60000__s0,ok,single,classeval_pro/0,small,60000,0,Qwen/Qwen3.5-9B,0.0,False,False,True,9561,0.1593,3,7552,2009,0,0,0,0,0,96.2352
+supervisor_worker__classeval_pro__0__c60000__s0,ok,supervisor_worker,classeval_pro/0,small,60000,0,Qwen/Qwen3.5-9B,0.0,False,False,True,14580,0.243,5,10867,3713,0,0,0,0,0,169.4556

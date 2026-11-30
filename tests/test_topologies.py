@@ -16,6 +16,7 @@ from dop.topologies.best_of_n import BestOfN
 from dop.topologies.debate import Debate
 from dop.topologies.single import Single
 from dop.topologies.supervisor_worker import (
+    MUST_DELEGATE,
     SUPERVISOR_ROLE,
     WORKER_ROLE,
     SupervisorWorker,
@@ -144,6 +145,58 @@ def test_supervisor_delegates_and_uses_the_report(tmp_path):
     assert TASK.prompt not in worker_calls[0][1].content
     detail = trace[-1]["topology_detail"]
     assert set(detail["agents"]) == {"supervisor", "worker-0"}
+
+
+def test_supervisor_must_delegate_before_submitting(tmp_path):
+    """A supervisor that tries to answer alone is refused until it has
+    delegated; the refused call is charged and the refusal is traced."""
+
+    def responder(messages, i):
+        system, last = messages[0].content, messages[-1]
+        if system.startswith(WORKER_ROLE):
+            return submit("42")
+        if last.role == "tool" and last.content == MUST_DELEGATE:
+            return delegate("Compute 6*7.")
+        return submit("42")
+
+    rec, _, mock, trace = run(SupervisorWorker(), responder, tmp_path=tmp_path)
+    assert rec.answer == "42"
+    rejected = [r for r in trace if r["kind"] == "submit_rejected"]
+    assert [(r["agent_id"], r["reason"]) for r in rejected] == [
+        ("supervisor", MUST_DELEGATE)
+    ]
+    detail = trace[-1]["topology_detail"]["agents"]
+    assert detail["supervisor"]["submits_rejected"] == 1
+    assert "worker-0" in detail
+    sup_calls = [
+        r for r in trace if r["kind"] == "call" and r["agent_id"] == "supervisor"
+    ]
+    assert len(sup_calls) == 3, "rejected submit, delegate, final submit: all charged"
+    assert rec.ledger["calls"] == len([r for r in trace if r["kind"] == "call"])
+
+
+def test_delegation_rule_lifts_when_no_worker_fits(tmp_path):
+    """With too little budget for any worker, the supervisor may answer
+    alone rather than be refused until it is forced."""
+
+    def responder(messages, i):
+        return submit("42")
+
+    rec, _, _, trace = run(
+        SupervisorWorker(worker_share=0.0001), responder, tmp_path=tmp_path
+    )
+    assert rec.answer == "42" and not rec.halted
+    assert not [r for r in trace if r["kind"] == "submit_rejected"]
+
+
+def test_delegation_rule_can_be_turned_off(tmp_path):
+    rec, _, _, trace = run(
+        SupervisorWorker(require_delegation=False),
+        lambda m, i: submit("42"),
+        tmp_path=tmp_path,
+    )
+    assert rec.answer == "42"
+    assert not [r for r in trace if r["kind"] == "submit_rejected"]
 
 
 def test_debate_runs_rounds_and_agents_see_each_other(tmp_path):

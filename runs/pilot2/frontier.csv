@@ -1,0 +1,13 @@
+benchmark,topology,cap,tasks,mean_spent,mean_score,ci_low,ci_high,dominated
+classeval_pro,single,30000,6,14036,0.6245,0.3139,0.9096,True
+classeval_pro,best_of_n,30000,6,11756,0.629,0.2956,0.929,False
+classeval_pro,supervisor_worker,30000,6,20201,0.6765,0.3507,0.9522,False
+classeval_pro,debate,30000,6,22162,0.7167,0.3833,1.0,False
+classeval_pro,single,60000,6,30059,0.6465,0.3222,0.9465,True
+classeval_pro,best_of_n,60000,6,26150,0.6807,0.353,0.9583,True
+classeval_pro,supervisor_worker,60000,6,38648,0.6896,0.3333,0.9896,True
+classeval_pro,debate,60000,6,26904,0.6583,0.325,0.9583,True
+classeval_pro,single,120000,6,13344,0.5056,0.1667,0.8389,True
+classeval_pro,best_of_n,120000,6,39567,0.6583,0.325,0.9583,True
+classeval_pro,supervisor_worker,120000,6,65449,0.5348,0.1667,0.8682,True
+classeval_pro,debate,120000,6,65657,0.7646,0.4479,0.9833,False

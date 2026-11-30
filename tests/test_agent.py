@@ -109,3 +109,33 @@ def test_sub_agents_get_distinct_reproducible_seeds():
     assert a.seed == root.for_agent("a").seed
     unseeded = MeteredClient(MockClient(), BudgetLedger(1000))
     assert unseeded.for_agent("a").seed is None
+
+
+def test_context_window_forces_an_answer_before_overflow():
+    """A conversation that outgrows the model's context window ends in a
+    forced answer, as at the budget, and no call ever exceeds the window."""
+    big = "x " * 300  # each tool result adds ~300 prompt tokens
+    tool = Tool("grow", "Returns a lot.", string_param("q", "anything"), lambda a: big)
+    mock = MockClient(
+        completion_tokens=20,
+        responder=lambda m, i: (
+            submit("done")
+            if m[-1].content == FORCE_FINAL
+            else ToolCall("grow", {"q": "more"})
+        ),
+    )
+    mock.context_window = 3_000
+    mc = MeteredClient(mock, BudgetLedger(1_000_000), default_max_output_tokens=64)
+    r = react(mc, conversation("", "Keep going."), [tool])
+
+    assert (r.answer, r.source) == ("done", "forced")
+    assert r.steps < 20, "stopped by the window, not by max_steps"
+    for seen in mock.seen:
+        assert mock.count_tokens(seen) + 64 <= 3_000
+
+
+def test_no_context_window_means_no_limit():
+    mc, mock = client(scripted(calc("1+1")))
+    assert mc.context_window is None
+    r = react(mc, conversation("", "Loop."), [CALC], max_steps=3)
+    assert (r.steps, r.source) == (4, "none")

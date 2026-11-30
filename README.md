@@ -18,8 +18,10 @@ uv run python examples/smoke_run.py  # simulated supervisor + 3 workers under on
 Grading and code execution need [podman](https://podman.io/docs/installation)
 with its API socket: on Linux `systemctl --user enable --now podman.socket`;
 on macOS/Windows `podman machine init` once, then `podman machine start`.
-The sandbox image builds itself on first use. Tests that need podman are
-skipped without it.
+Without podman, Docker works too (Docker Desktop, or `colima start` on
+macOS); set `DOP_SANDBOX_BACKEND=podman|docker` to choose. The sandbox
+image builds itself on first use. Tests that need a sandbox are skipped
+without either.
 
 Once per git clone, install the git hook that runs ruff (lint + format) on
 every commit:
@@ -28,8 +30,48 @@ every commit:
 uv run pre-commit install
 ```
 
-For real runs, put `GEMINI_API_KEY=...` in `.env` at the repo root
+For real runs on Gemini, put `GEMINI_API_KEY=...` in `.env` at the repo root
 (gitignored), or export it.
+
+For real runs on a vLLM server, start it with native tool calling on:
+
+```bash
+vllm serve <model> --enable-auto-tool-choice --tool-call-parser <parser> \
+    [--reasoning-parser <parser>]   # reasoning models only
+```
+
+then set `VLLM_BASE_URL=http://host:8000` (and `VLLM_API_KEY` if the server
+has one, `VLLM_MODEL` to pick among several) in `.env` or the environment,
+and check the setup with `uv run python examples/vllm_check.py`. See
+`src/dop/clients/vllm.py` for how thinking tokens are counted and capped.
+
+## Batch runs
+
+```bash
+python -m dop.batch --benchmark classeval_pro --tasks 6 \
+    --caps 30000,60000,120000 --seeds 0 --workers 8 --out runs/pilot
+```
+
+One trace per run in `--out`, plus `results.csv` (one row per run). Run
+the same command again to resume: finished runs are skipped, failed or
+interrupted ones re-run. If the vLLM server becomes unreachable (e.g. a
+Spot VM reclaimed) the batch stops; restart the server, update
+`VLLM_BASE_URL` and re-run. `--dry-run` lists the runs and what is done;
+`--summarize` only rebuilds `results.csv`. Thinking is off by default
+(`--thinking-budget 0`), the same for every topology.
+
+## Analysis
+
+```bash
+python -m dop.analysis runs/full_classeval runs/full_livesql --frontier frontier.csv > results.md
+```
+
+Per benchmark, difficulty stratum and cap: mean score with a 95%
+bootstrap CI over tasks (seeds averaged within a task first), each
+topology minus Single on the same tasks with a sign-flip permutation
+p-value (Holm-corrected within a cap), tokens spent, halted share, and
+whether the point is on the cost-vs-correctness frontier. Tasks every
+topology solves or fails are listed as saturated. Standard library only.
 
 ## Benchmarks
 
@@ -56,6 +98,7 @@ src/dop/
     base.py          LLMClient protocol, Message, Response, Usage
     mock.py          deterministic fake provider for tests
     gemini.py        Google AI Studio client (default gemini-3.5-flash-lite, retries 429/5xx)
+    vllm.py          vLLM OpenAI-compatible server; exact prompt counts via /tokenize
   meter/             token accounting, on top of clients/
     ledger.py        BudgetLedger, Reservation, BudgetExhausted
     client.py        MeteredClient, the only sanctioned path to a model

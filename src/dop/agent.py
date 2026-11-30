@@ -15,12 +15,21 @@ Forced final answer: before each step the loop checks that the budget
 covers that step plus one more. If it does not, or the agent has used
 max_steps, it is told to answer now and may call only `submit`. An agent
 that never submits has no answer, and its run scores 0.
+
+Context window: when the model's context window is known (a vLLM
+server's --max-model-len; Gemini's is far beyond any cap), the same rule
+applies to it. A step is taken only if the forced answer after it would
+still fit in the window, so a conversation that outgrows the window ends
+in a forced answer, as at the budget, rather than a rejected call. The
+rule is the same for every agent in every topology, so it cannot differ
+by topology, but it is a second limit next to the cap: report it, and
+check traces for halts with reason "context_window".
 """
 
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -73,6 +82,7 @@ class AgentResult:
     source: str  # "final" | "forced" | "none"
     steps: int  # model calls made
     messages: list[Message]  # the whole conversation, to continue it later
+    submits_rejected: int = 0  # by submit_guard
 
     @property
     def halted(self) -> bool:
@@ -100,18 +110,41 @@ def react(
     *,
     submit: ToolSpec = SUBMIT,
     max_steps: int = MAX_STEPS,
+    submit_guard: Callable[[ToolCall], str | None] | None = None,
 ) -> AgentResult:
     """Run one agent until it submits, runs out of steps, or runs out of
     budget. `messages` is a conversation() or a previous result's
-    messages plus a new user turn. Never raises BudgetExhausted."""
+    messages plus a new user turn. Never raises BudgetExhausted.
+
+    `submit_guard`, if given, sees each voluntary submit and may reject it
+    by returning a reason, which the agent gets as the call's result; the
+    call was charged like any other. The forced final answer is never
+    rejected: the agent has no budget or steps left to act on a reason.
+    Rejections are traced as submit_rejected and counted in the result."""
     messages = list(messages)
     declared: list[ToolSpec] = [*tools, submit]
     by_name = {t.name: t for t in tools}
+    window = client.context_window
     steps = 0
+    rejected = 0
     try:
         while steps < max_steps:
             need = client.estimate(messages, declared)
             if client.ledger.remaining < 2 * need + FINAL_MARGIN:
+                break
+            # the forced answer after this step holds this step's prompt,
+            # its reply and its tool output
+            if (
+                window
+                and need + client.default_max_output_tokens + FINAL_MARGIN > window
+            ):
+                if client.trace is not None:
+                    client.trace.halt(
+                        agent_id=client.agent_id,
+                        requested=need,
+                        remaining=window,
+                        reason="context_window",
+                    )
                 break
             resp = client.generate(messages, tools=declared, step=f"react:{steps}")
             steps += 1
@@ -120,8 +153,17 @@ def react(
             if call is None:
                 messages.append(Message("user", NUDGE))
             elif call.name == submit.name:
+                reason = submit_guard(call) if submit_guard else None
+                if reason is not None:
+                    rejected += 1
+                    if client.trace is not None:
+                        client.trace.submit_rejected(
+                            agent_id=client.agent_id, reason=reason
+                        )
+                    messages.append(Message("tool", reason, name=submit.name))
+                    continue
                 messages.append(Message("tool", SUBMITTED, name=submit.name))
-                return AgentResult(_answer(call), "final", steps, messages)
+                return AgentResult(_answer(call), "final", steps, messages, rejected)
             elif call.name not in by_name:
                 error = f"error: no function named {call.name}"
                 messages.append(Message("tool", error, name=call.name))
@@ -130,6 +172,15 @@ def react(
                 messages.append(Message("tool", output, name=call.name))
 
         messages.append(Message("user", FORCE_FINAL))
+        if window and client.estimate(messages, declared) > window:
+            if client.trace is not None:
+                client.trace.halt(
+                    agent_id=client.agent_id,
+                    requested=client.estimate(messages, declared),
+                    remaining=window,
+                    reason="context_window",
+                )
+            return AgentResult(None, "none", steps, messages, rejected)
         resp = client.generate(
             messages, tools=declared, tool_choice=[submit.name], step="react:forced"
         )
@@ -138,14 +189,14 @@ def react(
         call = resp.tool_call
         if call is not None and call.name == submit.name:
             messages.append(Message("tool", SUBMITTED, name=submit.name))
-            return AgentResult(_answer(call), "forced", steps, messages)
-        return AgentResult(None, "none", steps, messages)
+            return AgentResult(_answer(call), "forced", steps, messages, rejected)
+        return AgentResult(None, "none", steps, messages, rejected)
     except BudgetExhausted as e:
         if client.trace is not None:
             client.trace.halt(
                 agent_id=client.agent_id, requested=e.requested, remaining=e.remaining
             )
-        return AgentResult(None, "none", steps, messages)
+        return AgentResult(None, "none", steps, messages, rejected)
 
 
 def _answer(call: ToolCall) -> str | None:
