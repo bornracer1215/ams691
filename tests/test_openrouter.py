@@ -90,3 +90,35 @@ def test_needs_a_model_and_a_key(fake, monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "")
     with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY"):
         OpenRouterClient("fake/model-1", base_url=fake.url)
+
+
+def test_interleaved_conversations_do_not_corrupt_estimates(fake):
+    """A batch shares one client: a long conversation's bill must not set
+    the estimate of a fresh one (it once fell to 1 token), and the rate
+    must not be learned across conversations."""
+    client = make(fake)
+    sys_msg = Message("system", "be brief")
+    long = [sys_msg, Message("user", "task one " * 400)]
+    short = [sys_msg, Message("user", "task two " * 20)]
+    errors = []
+    for i in range(4):
+        for name in ("long", "short"):
+            msgs = long if name == "long" else short
+            est = client.count_tokens(msgs, [ECHO])
+            fake.replies.append(call("echo", {"text": "hi"}, f"{name}{i}"))
+            resp = client.generate(msgs, max_output_tokens=50, tools=[ECHO])
+            client.calibrate(msgs, [ECHO], resp.usage.prompt_tokens)
+            if i > 0:
+                errors.append(est - resp.usage.prompt_tokens)
+            grown = [*msgs, resp.message(), Message("tool", "y " * 150, name="echo")]
+            if name == "long":
+                long = grown
+            else:
+                short = grown
+    assert all(0 <= e < 40 for e in errors), errors
+    # a fresh conversation, after both: estimated from the shortest bill
+    fresh = [sys_msg, Message("user", "task three " * 20)]
+    est = client.count_tokens(fresh, [ECHO])
+    fake.replies.append(call("echo", {"text": "hi"}, "f"))
+    billed = client.generate(fresh, max_output_tokens=50, tools=[ECHO]).usage
+    assert billed.prompt_tokens <= est < billed.prompt_tokens + 60
