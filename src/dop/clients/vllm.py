@@ -173,7 +173,7 @@ class VLLMClient:
         self.retry_attempts = retry_attempts
         self.retry_initial_delay = retry_initial_delay
         self.retry_max_delay = retry_max_delay
-        card = self._model_card(model or os.environ.get("VLLM_MODEL"))
+        card = self._model_card(model or os.environ.get("VLLM_MODEL") or None)
         self.model = card["id"]
         # --max-model-len: prompt + max_tokens of one call must fit in it;
         # the agent loop forces an answer before a conversation outgrows it

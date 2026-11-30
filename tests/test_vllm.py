@@ -119,6 +119,15 @@ def call(name: str, args: dict, cid: str = "c1", reasoning: str = "") -> dict:
     return d
 
 
+@pytest.fixture(autouse=True)
+def no_dotenv_config(monkeypatch):
+    """Keep the real server's settings in .env out of these tests: the
+    client loads .env, which never overrides a variable already set, so
+    setting each to empty makes it count as unset."""
+    for var in ("VLLM_BASE_URL", "VLLM_API_KEY", "VLLM_MODEL", "VLLM_CONTEXT_WINDOW"):
+        monkeypatch.setenv(var, "")
+
+
 @pytest.fixture
 def fake():
     f = FakeVLLM()
