@@ -51,7 +51,9 @@ class FakeVLLM:
 
             def do_GET(self):
                 fake.requests.append((self.path, {}))
-                self._send(200, {"data": [{"id": "fake/model-1"}]})
+                self._send(
+                    200, {"data": [{"id": "fake/model-1", "max_model_len": 16384}]}
+                )
 
             def do_POST(self):
                 n = int(self.headers.get("Content-Length", 0))
@@ -138,6 +140,7 @@ ECHO = ToolSpec(
 
 def test_model_defaults_to_first_served(client):
     assert client.model == "fake/model-1"
+    assert client.context_window == 16384
     assert not client.base_url.endswith("/v1")
 
 
@@ -248,3 +251,8 @@ def test_metered_react_loop_is_exact(fake, client):
     assert ledger.held == 0
     second = fake.completions()[1]["messages"]
     assert second[-1] == {"role": "tool", "tool_call_id": "c1", "content": "probe"}
+
+
+def test_unknown_model_name_is_an_error(fake):
+    with pytest.raises(RuntimeError, match="not other/model"):
+        VLLMClient(model="other/model", base_url=fake.url)

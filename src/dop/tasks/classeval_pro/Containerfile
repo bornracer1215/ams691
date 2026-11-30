@@ -6,3 +6,6 @@
 FROM docker.io/library/python:3.14-slim
 RUN pip install --no-cache-dir numpy==2.5.4
 WORKDIR /sandbox
+# writable by the sandbox user under Docker, which cannot copy files onto
+# a tmpfs; podman mounts a tmpfs here instead (dop.sandbox)
+RUN chmod 1777 /sandbox

@@ -15,6 +15,15 @@ Forced final answer: before each step the loop checks that the budget
 covers that step plus one more. If it does not, or the agent has used
 max_steps, it is told to answer now and may call only `submit`. An agent
 that never submits has no answer, and its run scores 0.
+
+Context window: when the model's context window is known (a vLLM
+server's --max-model-len; Gemini's is far beyond any cap), the same rule
+applies to it. A step is taken only if the forced answer after it would
+still fit in the window, so a conversation that outgrows the window ends
+in a forced answer, as at the budget, rather than a rejected call. The
+rule is the same for every agent in every topology, so it cannot differ
+by topology, but it is a second limit next to the cap: report it, and
+check traces for halts with reason "context_window".
 """
 
 from __future__ import annotations
@@ -107,11 +116,26 @@ def react(
     messages = list(messages)
     declared: list[ToolSpec] = [*tools, submit]
     by_name = {t.name: t for t in tools}
+    window = client.context_window
     steps = 0
     try:
         while steps < max_steps:
             need = client.estimate(messages, declared)
             if client.ledger.remaining < 2 * need + FINAL_MARGIN:
+                break
+            # the forced answer after this step holds this step's prompt,
+            # its reply and its tool output
+            if (
+                window
+                and need + client.default_max_output_tokens + FINAL_MARGIN > window
+            ):
+                if client.trace is not None:
+                    client.trace.halt(
+                        agent_id=client.agent_id,
+                        requested=need,
+                        remaining=window,
+                        reason="context_window",
+                    )
                 break
             resp = client.generate(messages, tools=declared, step=f"react:{steps}")
             steps += 1
@@ -130,6 +154,15 @@ def react(
                 messages.append(Message("tool", output, name=call.name))
 
         messages.append(Message("user", FORCE_FINAL))
+        if window and client.estimate(messages, declared) > window:
+            if client.trace is not None:
+                client.trace.halt(
+                    agent_id=client.agent_id,
+                    requested=client.estimate(messages, declared),
+                    remaining=window,
+                    reason="context_window",
+                )
+            return AgentResult(None, "none", steps, messages)
         resp = client.generate(
             messages, tools=declared, tool_choice=[submit.name], step="react:forced"
         )

@@ -5,7 +5,8 @@ Serve:    vllm serve <model> --enable-auto-tool-choice \
               [--reasoning-parser <parser>]        # reasoning models only
 Config:   VLLM_BASE_URL (default http://localhost:8000), VLLM_API_KEY if the
           server was started with --api-key, VLLM_MODEL (default: the first
-          model the server lists). All may also go in .env at the repo root.
+          model the server lists), VLLM_CONTEXT_WINDOW (default: the
+          server's max_model_len). All may also go in .env at the repo root.
 
 Only the standard library is used, so this adds no dependency.
 
@@ -172,7 +173,12 @@ class VLLMClient:
         self.retry_attempts = retry_attempts
         self.retry_initial_delay = retry_initial_delay
         self.retry_max_delay = retry_max_delay
-        self.model = model or os.environ.get("VLLM_MODEL") or self._first_model()
+        card = self._model_card(model or os.environ.get("VLLM_MODEL"))
+        self.model = card["id"]
+        # --max-model-len: prompt + max_tokens of one call must fit in it;
+        # the agent loop forces an answer before a conversation outgrows it
+        window = os.environ.get("VLLM_CONTEXT_WINDOW") or card.get("max_model_len")
+        self.context_window: int | None = int(window) if window else None
         # measured extra prompt tokens the server bills beyond /tokenize,
         # by system prompt + tool set; expected to be 0
         self._overhead: dict[str, int] = {}
@@ -204,11 +210,18 @@ class VLLMClient:
             delay = min(delay * 2, self.retry_max_delay)
         raise AssertionError("unreachable")  # pragma: no cover
 
-    def _first_model(self) -> str:
+    def _model_card(self, name: str | None) -> dict[str, Any]:
+        """The served model named `name`, or the first one served."""
         models = self._request("GET", "/v1/models").get("data") or []
         if not models:
             raise RuntimeError(f"vLLM at {self.base_url} serves no models")
-        return models[0]["id"]
+        if name is None:
+            return models[0]
+        for m in models:
+            if m.get("id") == name:
+                return m
+        served = ", ".join(m.get("id", "?") for m in models)
+        raise RuntimeError(f"vLLM at {self.base_url} serves {served}, not {name}")
 
     @staticmethod
     def _template_kwargs(thinking_budget: int) -> dict[str, Any]:

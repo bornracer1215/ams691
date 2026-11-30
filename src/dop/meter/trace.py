@@ -157,14 +157,25 @@ class TraceWriter:
             {"from": frm, "to": to, "chars": chars, "msg_kind": kind},
         )
 
-    def halt(self, *, agent_id: str, requested: int, remaining: int) -> None:
+    def halt(
+        self,
+        *,
+        agent_id: str,
+        requested: int,
+        remaining: int,
+        reason: str = "budget_exhausted",
+    ) -> None:
+        """An agent stopped by a limit. reason "budget_exhausted": a call
+        did not fit the cap, and the agent has no answer. "context_window":
+        the conversation outgrew the model's window; the agent is forced to
+        answer, or has none if even that would not fit."""
         self._emit(
             "halt",
             {
                 "agent_id": agent_id,
                 "requested": requested,
                 "remaining": remaining,
-                "reason": "budget_exhausted",
+                "reason": reason,
             },
         )
 
