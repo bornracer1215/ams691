@@ -44,7 +44,7 @@ class RunRecord:
 
 
 def run_id(topology: Topology, task: Task, cfg: RunConfig) -> str:
-    return f"{topology.name}__{task.id.replace('/', '__')}__s{cfg.seed}"
+    return f"{topology.name}__{task.id.replace('/', '__')}__c{cfg.cap}__s{cfg.seed}"
 
 
 def run_one(
@@ -122,7 +122,7 @@ def run_one(
         halted=outcome.halted,
         ledger_summary=summary,
         score=grade.score,
-        grader_detail=grade.detail,
+        grader_detail={**grade.detail, "solved": grade.solved},
         topology_detail=detail,
     )
     return RunRecord(

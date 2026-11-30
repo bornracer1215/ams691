@@ -18,8 +18,10 @@ uv run python examples/smoke_run.py  # simulated supervisor + 3 workers under on
 Grading and code execution need [podman](https://podman.io/docs/installation)
 with its API socket: on Linux `systemctl --user enable --now podman.socket`;
 on macOS/Windows `podman machine init` once, then `podman machine start`.
-The sandbox image builds itself on first use. Tests that need podman are
-skipped without it.
+Without podman, Docker works too (Docker Desktop, or `colima start` on
+macOS); set `DOP_SANDBOX_BACKEND=podman|docker` to choose. The sandbox
+image builds itself on first use. Tests that need a sandbox are skipped
+without either.
 
 Once per git clone, install the git hook that runs ruff (lint + format) on
 every commit:
@@ -42,6 +44,21 @@ then set `VLLM_BASE_URL=http://host:8000` (and `VLLM_API_KEY` if the server
 has one, `VLLM_MODEL` to pick among several) in `.env` or the environment,
 and check the setup with `uv run python examples/vllm_check.py`. See
 `src/dop/clients/vllm.py` for how thinking tokens are counted and capped.
+
+## Batch runs
+
+```bash
+python -m dop.batch --benchmark classeval_pro --tasks 6 \
+    --caps 30000,60000,120000 --seeds 0 --workers 8 --out runs/pilot
+```
+
+One trace per run in `--out`, plus `results.csv` (one row per run). Run
+the same command again to resume: finished runs are skipped, failed or
+interrupted ones re-run. If the vLLM server becomes unreachable (e.g. a
+Spot VM reclaimed) the batch stops; restart the server, update
+`VLLM_BASE_URL` and re-run. `--dry-run` lists the runs and what is done;
+`--summarize` only rebuilds `results.csv`. Thinking is off by default
+(`--thinking-budget 0`), the same for every topology.
 
 ## Benchmarks
 
