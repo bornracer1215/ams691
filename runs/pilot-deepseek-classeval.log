@@ -74,3 +74,31 @@ model deepseek/deepseek-v4.1-flash, context window 1048576
 [72/72] supervisor_worker__classeval_pro__46__c120000__s0: score=0.95 spent=108600/120000 halted (130s, eta 0m)
 results: runs/pilot-deepseek-classeval/results.csv
 total=72, skipped=0, ok=72, error=0, not_started=0
+model deepseek/deepseek-v4.1-flash, context window 1048576
+96 runs, 72 already done, 24 to run
+[1/24] single__classeval_pro__0__c300000__s0: score=0.90 spent=5676/300000 (13s, eta 5m)
+[2/24] single__classeval_pro__4__c300000__s0: score=0.90 spent=6155/300000 (14s, eta 3m)
+[3/24] best_of_n__classeval_pro__0__c300000__s0: score=0.90 spent=22975/300000 (24s, eta 3m)
+[4/24] single__classeval_pro__15__c300000__s0: score=1.00 spent=5984/300000 (12s, eta 2m)
+[5/24] best_of_n__classeval_pro__4__c300000__s0: score=0.90 spent=25387/300000 (27s, eta 2m)
+[6/24] debate__classeval_pro__4__c300000__s0: score=0.90 spent=42650/300000 (34s, eta 2m)
+[7/24] best_of_n__classeval_pro__15__c300000__s0: score=1.00 spent=22387/300000 (20s, eta 1m)
+[8/24] debate__classeval_pro__0__c300000__s0: score=0.90 spent=48093/300000 (37s, eta 1m)
+[9/24] supervisor_worker__classeval_pro__4__c300000__s0: score=0.90 spent=24245/300000 (51s, eta 1m)
+[10/24] single__classeval_pro__21__c300000__s0: score=0.94 spent=9355/300000 (24s, eta 1m)
+[11/24] supervisor_worker__classeval_pro__0__c300000__s0: score=0.70 spent=24125/300000 (55s, eta 1m)
+[12/24] debate__classeval_pro__15__c300000__s0: score=1.00 spent=53596/300000 (34s, eta 1m)
+[13/24] single__classeval_pro__31__c300000__s0: score=1.00 spent=5122/300000 (10s, eta 1m)
+[14/24] best_of_n__classeval_pro__31__c300000__s0: score=1.00 spent=18693/300000 (14s, eta 1m)
+[15/24] best_of_n__classeval_pro__21__c300000__s0: score=0.94 spent=47083/300000 (42s, eta 1m)
+[16/24] single__classeval_pro__46__c300000__s0: score=1.00 spent=9048/300000 (17s, eta 1m)
+[17/24] supervisor_worker__classeval_pro__31__c300000__s0: score=1.00 spent=14512/300000 (27s, eta 1m)
+[18/24] supervisor_worker__classeval_pro__15__c300000__s0: score=1.00 spent=25335/300000 (60s, eta 0m)
+[19/24] best_of_n__classeval_pro__46__c300000__s0: score=1.00 spent=32224/300000 (24s, eta 0m)
+[20/24] debate__classeval_pro__31__c300000__s0: score=1.00 spent=41483/300000 (31s, eta 0m)
+[21/24] debate__classeval_pro__21__c300000__s0: score=0.94 spent=111680/300000 (79s, eta 0m)
+[22/24] debate__classeval_pro__46__c300000__s0: score=1.00 spent=66404/300000 (42s, eta 0m)
+[23/24] supervisor_worker__classeval_pro__21__c300000__s0: score=0.94 spent=44265/300000 (88s, eta 0m)
+[24/24] supervisor_worker__classeval_pro__46__c300000__s0: score=1.00 spent=150301/300000 halted (286s, eta 0m)
+results: runs/pilot-deepseek-classeval/results.csv
+total=96, skipped=72, ok=24, error=0, not_started=0
