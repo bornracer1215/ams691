@@ -49,7 +49,7 @@ Qwen: runs/pilot2, runs/c300k (Debate and Supervisor-Worker @ 300k) and runs/pil
 - **300k for Qwen** comes from two runs: Debate and Supervisor-Worker from c300k (these 6 of its 30 tasks), Single and Best-of-N from pilot2-300k once it is run. Same model, server, seed and settings as pilot2. Qwen's context window is 32,768 tokens; DeepSeek's is ~1M. No run of either model has hit its window so far (context halts 0).
 - **Token counts.** Qwen's prompt counts are exact (vLLM /tokenize). OpenRouter has no tokenizer endpoint, so DeepSeek's are calibrated estimates: over the 30k-120k runs' 398 calls they ran a median 158 tokens high (~3-5%), 42 calls were under by at most 550, and total ledger overshoot was 110 tokens in 3 runs (0 at 300k). No run exceeded its cap. Over-estimates make the forced final answer come slightly earlier than with exact counts.
 - **Provider.** All DeepSeek calls went to DeepInfra (fp8), no fallback. Temperature is each provider's default for both models.
-- **Cost.** About $0.19 on OpenRouter for the 72 runs at 30k-120k and about $0.25 for the 24 at 300k.
+- **Cost.** About $0.19 on OpenRouter for the 72 runs at 30k-120k and about $0.09 for the 24 at 300k.
 - An earlier run of this pilot had an estimate bug (54k overshoot, early forced answers) and was discarded; see commit "OpenRouter estimates: anchor on the same conversation only".
 
 Reproduce the tables: `python runs/pilot-deepseek-classeval/compare_pilot2.py` from the repo root (rewrites this file without the caveats). It picks up runs/pilot2-300k when present.
