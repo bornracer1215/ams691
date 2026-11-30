@@ -28,8 +28,20 @@ every commit:
 uv run pre-commit install
 ```
 
-For real runs, put `GEMINI_API_KEY=...` in `.env` at the repo root
+For real runs on Gemini, put `GEMINI_API_KEY=...` in `.env` at the repo root
 (gitignored), or export it.
+
+For real runs on a vLLM server, start it with native tool calling on:
+
+```bash
+vllm serve <model> --enable-auto-tool-choice --tool-call-parser <parser> \
+    [--reasoning-parser <parser>]   # reasoning models only
+```
+
+then set `VLLM_BASE_URL=http://host:8000` (and `VLLM_API_KEY` if the server
+has one, `VLLM_MODEL` to pick among several) in `.env` or the environment,
+and check the setup with `uv run python examples/vllm_check.py`. See
+`src/dop/clients/vllm.py` for how thinking tokens are counted and capped.
 
 ## Benchmarks
 
@@ -56,6 +68,7 @@ src/dop/
     base.py          LLMClient protocol, Message, Response, Usage
     mock.py          deterministic fake provider for tests
     gemini.py        Google AI Studio client (default gemini-3.5-flash-lite, retries 429/5xx)
+    vllm.py          vLLM OpenAI-compatible server; exact prompt counts via /tokenize
   meter/             token accounting, on top of clients/
     ledger.py        BudgetLedger, Reservation, BudgetExhausted
     client.py        MeteredClient, the only sanctioned path to a model
