@@ -1,0 +1,16 @@
+model Qwen/Qwen3.5-9B, context window 32768
+12 runs, 0 already done, 12 to run
+[1/12] single__classeval_pro__15__c300000__s0: score=0.87 spent=5723/300000 (78s, eta 14m)
+[2/12] single__classeval_pro__21__c300000__s0: score=0.94 spent=7392/300000 (94s, eta 8m)
+[3/12] single__classeval_pro__4__c300000__s0: score=0.30 spent=9852/300000 (122s, eta 6m)
+[4/12] single__classeval_pro__31__c300000__s0: score=1.00 spent=4952/300000 (51s, eta 4m)
+[5/12] best_of_n__classeval_pro__0__c300000__s0: score=0.00 spent=25630/300000 (136s, eta 3m)
+[6/12] best_of_n__classeval_pro__15__c300000__s0: score=1.00 spent=23834/300000 (156s, eta 3m)
+[7/12] best_of_n__classeval_pro__31__c300000__s0: score=1.00 spent=22324/300000 (92s, eta 2m)
+[8/12] single__classeval_pro__46__c300000__s0: score=1.00 spent=8743/300000 (102s, eta 2m)
+[9/12] best_of_n__classeval_pro__46__c300000__s0: score=1.00 spent=26490/300000 (106s, eta 1m)
+[10/12] best_of_n__classeval_pro__4__c300000__s0: score=0.30 spent=42216/300000 (278s, eta 1m)
+[11/12] best_of_n__classeval_pro__21__c300000__s0: score=0.75 spent=111927/300000 halted (573s, eta 1m)
+[12/12] single__classeval_pro__0__c300000__s0: score=0.00 spent=134017/300000 (672s, eta 0m)
+results: runs/pilot2-300k/results.csv
+total=12, skipped=0, ok=12, error=0, not_started=0
