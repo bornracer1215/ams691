@@ -1,0 +1,13 @@
+run_id,status,topology,task_id,task_category,cap,seed,model,score,solved,halted,answered,spent,utilization,calls,prompt_tokens,completion_tokens,thinking_tokens,overshoot,context_halts,budget_halts,submits_rejected,wall_s
+best_of_n__classeval_pro__0__c300000__s0,ok,best_of_n,classeval_pro/0,small,300000,0,Qwen/Qwen3.5-9B,0.0,False,False,True,25630,0.0854,8,19852,5778,0,0,0,0,0,135.873
+best_of_n__classeval_pro__15__c300000__s0,ok,best_of_n,classeval_pro/15,medium,300000,0,Qwen/Qwen3.5-9B,1.0,True,False,True,23834,0.0794,7,18799,5035,0,0,0,0,0,156.1209
+best_of_n__classeval_pro__21__c300000__s0,ok,best_of_n,classeval_pro/21,large,300000,0,Qwen/Qwen3.5-9B,0.75,False,True,True,111927,0.3731,16,91340,20587,0,2,0,0,0,572.8593
+best_of_n__classeval_pro__31__c300000__s0,ok,best_of_n,classeval_pro/31,medium,300000,0,Qwen/Qwen3.5-9B,1.0,True,False,True,22324,0.0744,8,18515,3809,0,0,0,0,0,91.5052
+best_of_n__classeval_pro__46__c300000__s0,ok,best_of_n,classeval_pro/46,large,300000,0,Qwen/Qwen3.5-9B,1.0,True,False,True,26490,0.0883,6,21979,4511,0,0,0,0,0,105.9677
+best_of_n__classeval_pro__4__c300000__s0,ok,best_of_n,classeval_pro/4,small,300000,0,Qwen/Qwen3.5-9B,0.3,False,False,True,42216,0.1407,11,34216,8000,0,0,0,0,0,277.5886
+single__classeval_pro__0__c300000__s0,ok,single,classeval_pro/0,small,300000,0,Qwen/Qwen3.5-9B,0.0,False,False,True,134017,0.4467,14,120184,13833,0,0,0,0,0,671.6588
+single__classeval_pro__15__c300000__s0,ok,single,classeval_pro/15,medium,300000,0,Qwen/Qwen3.5-9B,0.8666666666666667,False,False,True,5723,0.0191,2,4312,1411,0,0,0,0,0,78.4019
+single__classeval_pro__21__c300000__s0,ok,single,classeval_pro/21,large,300000,0,Qwen/Qwen3.5-9B,0.9375,False,False,True,7392,0.0246,2,5702,1690,0,0,0,0,0,93.5618
+single__classeval_pro__31__c300000__s0,ok,single,classeval_pro/31,medium,300000,0,Qwen/Qwen3.5-9B,1.0,True,False,True,4952,0.0165,2,4026,926,0,0,0,0,0,50.8879
+single__classeval_pro__46__c300000__s0,ok,single,classeval_pro/46,large,300000,0,Qwen/Qwen3.5-9B,1.0,True,False,True,8743,0.0291,2,6836,1907,0,0,0,0,0,101.8104
+single__classeval_pro__4__c300000__s0,ok,single,classeval_pro/4,small,300000,0,Qwen/Qwen3.5-9B,0.3,False,False,True,9852,0.0328,3,7605,2247,0,0,0,0,0,122.4721
