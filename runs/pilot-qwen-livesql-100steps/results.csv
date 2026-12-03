@@ -1,0 +1,9 @@
+run_id,status,topology,task_id,task_category,cap,seed,model,score,solved,halted,answered,spent,utilization,calls,prompt_tokens,completion_tokens,thinking_tokens,overshoot,context_halts,budget_halts,step_halts,max_steps,submits_rejected,wall_s
+best_of_n__livesqlbench__credit_10__c120000__s0,ok,best_of_n,livesqlbench/credit_10,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,80775,0.6731,33,78900,1875,0,0,0,0,0,100,0,47.9701
+best_of_n__livesqlbench__cybermarket_5__c120000__s0,ok,best_of_n,livesqlbench/cybermarket_5,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,81350,0.6779,28,77766,3584,0,0,0,0,0,100,0,82.1688
+debate__livesqlbench__credit_10__c120000__s0,ok,debate,livesqlbench/credit_10,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,84190,0.7016,26,80909,3281,0,0,0,0,0,100,0,137.9648
+debate__livesqlbench__cybermarket_5__c120000__s0,ok,debate,livesqlbench/cybermarket_5,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,62127,0.5177,20,60452,1675,0,0,0,0,0,100,0,44.5274
+single__livesqlbench__credit_10__c120000__s0,ok,single,livesqlbench/credit_10,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,112404,0.9367,31,109526,2878,0,0,0,0,0,100,0,110.3
+single__livesqlbench__cybermarket_5__c120000__s0,ok,single,livesqlbench/cybermarket_5,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,106099,0.8842,21,105158,941,0,0,0,0,0,100,0,43.5881
+supervisor_worker__livesqlbench__credit_10__c120000__s0,ok,supervisor_worker,livesqlbench/credit_10,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,111002,0.925,25,109681,1321,0,0,0,0,0,100,0,62.7147
+supervisor_worker__livesqlbench__cybermarket_5__c120000__s0,ok,supervisor_worker,livesqlbench/cybermarket_5,moderate,120000,0,qwen/qwen3.5-9b,0.0,False,True,True,112957,0.9413,27,111670,1287,0,0,0,0,0,100,0,72.8678

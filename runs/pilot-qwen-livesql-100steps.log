@@ -1,0 +1,13 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+model qwen/qwen3.5-9b, context window 262144
+8 runs, 0 already done, 8 to run
+[1/8] single__livesqlbench__cybermarket_5__c120000__s0: score=0.00 spent=106099/120000 halted (44s, eta 5m)
+[2/8] debate__livesqlbench__cybermarket_5__c120000__s0: score=0.00 spent=62127/120000 halted (45s, eta 2m)
+[3/8] best_of_n__livesqlbench__credit_10__c120000__s0: score=0.00 spent=80775/120000 halted (48s, eta 1m)
+[4/8] supervisor_worker__livesqlbench__credit_10__c120000__s0: score=0.00 spent=111002/120000 halted (63s, eta 1m)
+[5/8] supervisor_worker__livesqlbench__cybermarket_5__c120000__s0: score=0.00 spent=112957/120000 halted (73s, eta 1m)
+[6/8] best_of_n__livesqlbench__cybermarket_5__c120000__s0: score=0.00 spent=81350/120000 halted (82s, eta 0m)
+[7/8] single__livesqlbench__credit_10__c120000__s0: score=0.00 spent=112404/120000 halted (110s, eta 0m)
+[8/8] debate__livesqlbench__credit_10__c120000__s0: score=0.00 spent=84190/120000 halted (138s, eta 0m)
+results: runs/pilot-qwen-livesql-100steps/results.csv
+total=8, skipped=0, ok=8, error=0, not_started=0

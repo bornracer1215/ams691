@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .agent import MAX_STEPS
 from .clients.base import LLMClient
 from .meter import BudgetLedger, MeteredClient, RunMeta, TraceWriter
 from .tasks.base import Benchmark, GradeResult, Task
@@ -34,6 +35,9 @@ class RunConfig:
     # (Qwen3.5-9B, ClassEval-Pro) the p90 reply was 1.4k and 95% fit; at
     # 4096, fan-out agents at 30k could not take a single tool step.
     max_output_tokens: int = 2048
+    # Steps each agent may take before it must answer (agent.MAX_STEPS).
+    # Per agent, so topologies with more agents get more steps in all.
+    max_steps: int = MAX_STEPS
     out_dir: Path = Path("runs")
 
 
@@ -87,6 +91,7 @@ def run_one(
         extra={
             "topology_params": dataclasses.asdict(topology),
             "max_output_tokens": cfg.max_output_tokens,
+            "max_steps": cfg.max_steps,
         },
     )
     trace = TraceWriter(path, meta)
@@ -99,6 +104,7 @@ def run_one(
         thinking_budget=cfg.thinking_budget,
         temperature=cfg.temperature,
         seed=cfg.seed,
+        max_steps=cfg.max_steps,
     )
 
     try:
