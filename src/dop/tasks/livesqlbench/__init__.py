@@ -38,6 +38,7 @@ hidden tests, at grading. Every lookup's output fits TOOL_OUTPUT_CHARS
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -118,6 +119,47 @@ Look up what you need with your functions: schema(table) gives a table's columns
 Your final answer is the SQLite that solves the task, enclosed in '```sqlite\n[Your Generated SQLs]\n```'. Use semicolons to separate multiple statements."""
 
 _RESULT_TAG = "__DOP_RESULT__"
+
+
+def _norm(name: str) -> str:
+    """Case, spacing and punctuation folded: "Battery-Efficiency  ratio"
+    and "battery efficiency ratio" are the same name."""
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", name.lower()).split())
+
+
+def _full_form(name: str) -> str:
+    """The name without a trailing abbreviation: "Battery Efficiency Ratio
+    (BER)" -> "Battery Efficiency Ratio"."""
+    return re.sub(r"\s*\([^()]*\)\s*$", "", name)
+
+
+def find_knowledge(kb: dict[str, dict], name: str) -> tuple[dict | None, str]:
+    """The entry `name` refers to, or None and an error for the agent.
+
+    Matched on the full form: the stored name, or the stored name without
+    its trailing abbreviation ("Battery Efficiency Ratio" finds "Battery
+    Efficiency Ratio (BER)"), ignoring case, spacing and punctuation. An
+    abbreviation alone ("BER") does not match: two entries can share one
+    (alien has two BFRs). A 9B model spent whole runs asking for names
+    without their abbreviation. A miss is answered with the closest
+    names, never with a guessed definition.
+    """
+    if name in kb:
+        return kb[name], ""
+    want = _norm(name)
+    for full, entry in kb.items():
+        if _norm(full) == want:
+            return entry, ""
+    short = [full for full in kb if _norm(_full_form(full)) == want]
+    if len(short) == 1:
+        return kb[short[0]], ""
+    if short:
+        return None, f"error: ambiguous name. Use one of: {'; '.join(short)}."
+    by_norm = {_norm(full): full for full in kb}
+    close = difflib.get_close_matches(want, by_norm, n=3, cutoff=0.6)
+    hint = f" Closest: {'; '.join(by_norm[c] for c in close)}." if close else ""
+    return None, f"error: no such knowledge.{hint} Call knowledge() for all names."
+
 
 # Runs inside the container, next to upstream's evaluator files, db.sqlite
 # (a copy of the task's database) and task.json. Mirrors upstream's
@@ -365,12 +407,9 @@ class LiveSQLBench:
 
         def knowledge_definition(args: dict) -> str:
             kb = self._knowledge(db)
-            name = str(args.get("name", "")).strip()
-            entry = kb.get(name) or next(
-                (v for k, v in kb.items() if k.lower() == name.lower()), None
-            )
+            entry, error = find_knowledge(kb, str(args.get("name", "")))
             if entry is None:
-                return "error: no such knowledge. Call knowledge() for the names."
+                return error
             visible = ["knowledge", "description", "definition"]
             out = {f: entry[f] for f in visible if f in entry}
             children = entry.get("children_knowledge")
