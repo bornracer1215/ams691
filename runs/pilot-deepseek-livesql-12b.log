@@ -1,0 +1,13 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+model deepseek/deepseek-v4.1-flash, context window 1048576
+8 runs, 0 already done, 8 to run
+[1/8] single__livesqlbench__robot_4__c300000__s0: score=0.00 spent=43126/300000 (21s, eta 2m)
+[2/8] best_of_n__livesqlbench__insider_4__c300000__s0: score=1.00 spent=215380/300000 halted (26s, eta 1m)
+[3/8] debate__livesqlbench__insider_4__c300000__s0: score=1.00 spent=143860/300000 halted (29s, eta 1m)
+[4/8] best_of_n__livesqlbench__robot_4__c300000__s0: score=0.00 spent=166221/300000 halted (35s, eta 1m)
+[5/8] debate__livesqlbench__robot_4__c300000__s0: score=1.00 spent=128798/300000 halted (37s, eta 0m)
+[6/8] single__livesqlbench__insider_4__c300000__s0: score=1.00 spent=136332/300000 (38s, eta 0m)
+[7/8] supervisor_worker__livesqlbench__robot_4__c300000__s0: score=0.00 spent=109162/300000 halted (53s, eta 0m)
+[8/8] supervisor_worker__livesqlbench__insider_4__c300000__s0: score=1.00 spent=187983/300000 halted (60s, eta 0m)
+results: runs/pilot-deepseek-livesql/results.csv
+total=8, skipped=0, ok=8, error=0, not_started=0

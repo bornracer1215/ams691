@@ -2,6 +2,7 @@
 
 Install:  pip install google-genai
 Auth:     GEMINI_API_KEY in the environment or in .env at the repo root
+Rate:     GEMINI_RPM=15 (say) spaces calls to fit a per-minute quota
 
 Why thinking tokens are handled explicitly
 ------------------------------------------
@@ -48,6 +49,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
 from collections.abc import Sequence
 
 from .base import Message, Response, ToolCall, ToolSpec, Usage
@@ -57,6 +59,35 @@ from .base import Message, Response, ToolCall, ToolSpec, Usage
 # a little longer. Gives up after `retry_attempts` and raises, which
 # run_one records as status "error", to be re-run.
 RETRY_STATUS_CODES = (408, 429, 500, 502, 503, 504)
+
+
+class RateLimiter:
+    """Spaces calls at least 60/rpm seconds apart, across threads, so
+    parallel agents stay under a per-minute request quota instead of
+    leaning on 429 retries. Shared per model: a project's quota is per
+    model, whichever client instance sends the request."""
+
+    def __init__(self, rpm: float) -> None:
+        self.interval = 60.0 / rpm
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def wait(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            start = max(now, self._next)
+            self._next = start + self.interval
+        if start > now:
+            time.sleep(start - now)
+
+
+_limiters: dict[tuple[str, float], RateLimiter] = {}
+_limiters_lock = threading.Lock()
+
+
+def _limiter(model: str, rpm: float) -> RateLimiter:
+    with _limiters_lock:
+        return _limiters.setdefault((model, rpm), RateLimiter(rpm))
 
 
 def _to_contents(messages: Sequence[Message]):
@@ -130,6 +161,7 @@ class GeminiClient:
         retry_attempts: int = 8,
         retry_initial_delay: float = 2.0,
         retry_max_delay: float = 90.0,
+        requests_per_minute: float | None = None,
     ) -> None:
         try:
             from google import genai
@@ -154,6 +186,10 @@ class GeminiClient:
             api_key=key, http_options=types.HttpOptions(retry_options=retry)
         )
         self.model = model
+        # generate_content calls per minute; GEMINI_RPM if not given, else
+        # unlimited (paid tiers rarely need it)
+        rpm = requests_per_minute or float(os.environ.get("GEMINI_RPM") or 0)
+        self._limiter = _limiter(model, rpm) if rpm > 0 else None
         # measured system instruction + declarations overhead, by content
         self._overhead: dict[str, int] = {}
         self._lock = threading.Lock()
@@ -243,6 +279,8 @@ class GeminiClient:
             }
             cfg["automatic_function_calling"] = {"disable": True}
 
+        if self._limiter is not None:
+            self._limiter.wait()
         resp = self._client.models.generate_content(
             model=self.model,
             contents=contents,

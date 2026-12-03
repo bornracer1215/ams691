@@ -173,7 +173,9 @@ class TraceWriter:
         """An agent stopped by a limit. reason "budget_exhausted": a call
         did not fit the cap, and the agent has no answer. "context_window":
         the conversation outgrew the model's window; the agent is forced to
-        answer, or has none if even that would not fit."""
+        answer, or has none if even that would not fit. "step_limit": the
+        agent used its max_steps (requested: steps taken) and is forced to
+        answer."""
         self._emit(
             "halt",
             {

@@ -14,7 +14,13 @@ import pytest
 from conftest import requires_podman
 
 from dop.sandbox import TOOL_OUTPUT_CHARS
-from dop.tasks.livesqlbench import SUBSET, LiveSQLBench, gold_path
+from dop.tasks.livesqlbench import (
+    SUBSET,
+    VETTED,
+    LiveSQLBench,
+    find_knowledge,
+    gold_path,
+)
 
 
 @pytest.fixture(scope="module")
@@ -160,6 +166,42 @@ def test_lookup_errors_guide_the_agent(agentic):
     assert lookup(t, "knowledge_definition", name="nope").startswith("error:")
 
 
+def test_knowledge_is_found_by_its_full_form(agentic):
+    t = agentic["livesqlbench/alien_2"]
+    want = lookup(
+        t, "knowledge_definition", name="Signal-to-Noise Quality Indicator (SNQI)"
+    )
+    for name in (
+        "Signal-to-Noise Quality Indicator",  # without the abbreviation
+        "signal to noise quality indicator",  # case, hyphens
+        "\nSignal-to-Noise Quality Indicator ",  # stray whitespace
+    ):
+        assert lookup(t, "knowledge_definition", name=name) == want, name
+    assert lookup(t, "knowledge_definition", name="SNQI").startswith("error:")
+
+
+def test_a_knowledge_miss_names_the_closest_entries(agentic):
+    t = agentic["livesqlbench/alien_2"]
+    out = lookup(t, "knowledge_definition", name="Signal Noise Quality Indicator")
+    assert out.startswith("error: no such knowledge.")
+    assert "Signal-to-Noise Quality Indicator (SNQI)" in out
+
+
+def test_find_knowledge_rules():
+    kb = {
+        "Bandwidth-Frequency Ratio (BFR)": {"id": 1},
+        "Bandwidth-to-Frequency Ratio (BFR)": {"id": 2},
+        "Spread (SP)": {"id": 3},
+        "Spread (SPR)": {"id": 4},
+    }
+    assert find_knowledge(kb, "bandwidth to frequency ratio")[0] == {"id": 2}
+    entry, err = find_knowledge(kb, "BFR")  # abbreviations alone never match
+    assert entry is None and err.startswith("error: no such knowledge")
+    entry, err = find_knowledge(kb, "spread")  # two entries share the full form
+    assert entry is None and "Spread (SP); Spread (SPR)" in err
+    assert find_knowledge(kb, "Spread (SPR)")[0] == {"id": 4}
+
+
 def test_every_lookup_fits_the_tool_output_limit(agentic):
     """No topology may see a clipped lookup, on any subset database."""
     seen = set()
@@ -182,3 +224,30 @@ def test_one_shot_prompt_still_available():
     t = LiveSQLBench(agentic=False).load(require_gold=False)[0]
     assert t.prompt.rstrip().endswith("```sqlite")
     assert [x.name for x in t.tools] == ["sql"]
+
+
+def test_vetted_tasks_are_four_query_tasks_per_tier():
+    bench = LiveSQLBench()
+    assert {k: len(v) for k, v in VETTED.items()} == {
+        "simple": 4,
+        "moderate": 4,
+        "challenging": 4,
+    }
+    ids = [i for ids in VETTED.values() for i in ids]
+    tasks = bench.load_ids(ids, require_gold=False)
+    assert [t.id for t in tasks] == [f"livesqlbench/{i}" for i in ids]
+    for tier, tier_ids in VETTED.items():
+        for t in tasks:
+            if t.id.split("/")[1] in tier_ids:
+                assert t.category == tier, t.id
+    assert len(bench.load(require_gold=False)) == 60  # load() stays the subset
+
+
+def test_load_ids_rejects_unknown_and_management_tasks():
+    bench = LiveSQLBench()
+    with pytest.raises(KeyError, match="nope_1"):
+        bench.load_ids(["nope_1"], require_gold=False)
+    rows = bench._rows()
+    management = next(i for i, r in rows.items() if r["category"] == "Management")
+    with pytest.raises(KeyError):
+        bench.load_ids([management], require_gold=False)

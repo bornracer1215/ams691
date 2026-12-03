@@ -109,7 +109,7 @@ def react(
     tools: Sequence[Tool] = (),
     *,
     submit: ToolSpec = SUBMIT,
-    max_steps: int = MAX_STEPS,
+    max_steps: int | None = None,
     submit_guard: Callable[[ToolCall], str | None] | None = None,
 ) -> AgentResult:
     """Run one agent until it submits, runs out of steps, or runs out of
@@ -121,6 +121,8 @@ def react(
     call was charged like any other. The forced final answer is never
     rejected: the agent has no budget or steps left to act on a reason.
     Rejections are traced as submit_rejected and counted in the result."""
+    if max_steps is None:
+        max_steps = getattr(client, "max_steps", None) or MAX_STEPS
     messages = list(messages)
     declared: list[ToolSpec] = [*tools, submit]
     by_name = {t.name: t for t in tools}
@@ -171,6 +173,13 @@ def react(
                 output = _call(client, by_name[call.name], call)
                 messages.append(Message("tool", output, name=call.name))
 
+        if steps >= max_steps and client.trace is not None:
+            client.trace.halt(
+                agent_id=client.agent_id,
+                requested=steps,
+                remaining=max_steps,
+                reason="step_limit",
+            )
         messages.append(Message("user", FORCE_FINAL))
         if window and client.estimate(messages, declared) > window:
             if client.trace is not None:
