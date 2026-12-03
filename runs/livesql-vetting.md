@@ -52,6 +52,15 @@ These are upstream's rules, applied to every topology alike:
 
 robot_4 is a weaker test than the others: its gold marks all 100 robots NORMAL, so the classification column checks little.
 
+## Flagged after the 120k run: three tasks to replace
+
+The 120k run (`runs/pilot-deepseek-livesql`, cap 120000) found gold problems the checks above missed:
+
+- **cross_db_1, cross_db_8**: the question asks for the "flow ID". The gold returns DataFlow.RecordRegistry, the primary key; the column meanings describe FlowTag as "previously 'DataFlowID'". Answers returning FlowTag with otherwise identical rows fail (5 runs across both caps). The same ambiguity got fake_2 rejected.
+- **robot_4**: sorted by CSI with no tie-breaker; three pairs in the top 100 have exactly equal CSI, and the grader compares rows in order. A correct answer can fail on tie order (Best-of-N at 120k).
+
+Check to add for replacements: every ID column the question could mean, and exact ties in every ORDER BY key the grader compares in order.
+
 ## Rejected, with the reason
 
 | Task | Tier | Reason |
