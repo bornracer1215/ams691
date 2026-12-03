@@ -1,0 +1,33 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+model deepseek/deepseek-v4.1-flash, context window 1048576
+28 runs, 0 already done, 28 to run
+[1/28] single__livesqlbench__museum_6__c300000__s0: score=1.00 spent=16841/300000 (12s, eta 5m)
+[2/28] best_of_n__livesqlbench__museum_6__c300000__s0: score=1.00 spent=37298/300000 (13s, eta 3m)
+[3/28] single__livesqlbench__disaster_1__c300000__s0: score=1.00 spent=28710/300000 (16s, eta 2m)
+[4/28] best_of_n__livesqlbench__disaster_1__c300000__s0: score=1.00 spent=74208/300000 (21s, eta 2m)
+[5/28] debate__livesqlbench__museum_6__c300000__s0: score=1.00 spent=60871/300000 (22s, eta 2m)
+[6/28] debate__livesqlbench__disaster_1__c300000__s0: score=1.00 spent=72841/300000 (22s, eta 1m)
+[7/28] supervisor_worker__livesqlbench__disaster_1__c300000__s0: score=1.00 spent=49201/300000 (36s, eta 2m)
+[8/28] single__livesqlbench__fake_2__c300000__s0: score=0.00 spent=37815/300000 (16s, eta 2m)
+[9/28] best_of_n__livesqlbench__disaster_2__c300000__s0: score=0.00 spent=228537/300000 halted (32s, eta 2m)
+[10/28] single__livesqlbench__disaster_2__c300000__s0: score=1.00 spent=70381/300000 (34s, eta 1m)
+[11/28] debate__livesqlbench__disaster_2__c300000__s0: score=1.00 spent=129328/300000 halted (30s, eta 1m)
+[12/28] best_of_n__livesqlbench__fake_2__c300000__s0: score=1.00 spent=225536/300000 halted (32s, eta 1m)
+[13/28] single__livesqlbench__cross_db_1__c300000__s0: score=1.00 spent=55674/300000 (23s, eta 1m)
+[14/28] best_of_n__livesqlbench__cross_db_1__c300000__s0: score=0.00 spent=184561/300000 halted (32s, eta 1m)
+[15/28] debate__livesqlbench__fake_2__c300000__s0: score=0.00 spent=151478/300000 halted (41s, eta 1m)
+[16/28] supervisor_worker__livesqlbench__disaster_2__c300000__s0: score=1.00 spent=115971/300000 (64s, eta 1m)
+[17/28] debate__livesqlbench__cross_db_1__c300000__s0: score=1.00 spent=107946/300000 halted (29s, eta 1m)
+[18/28] supervisor_worker__livesqlbench__fake_2__c300000__s0: score=0.00 spent=134510/300000 halted (61s, eta 1m)
+[19/28] best_of_n__livesqlbench__gaming_8__c300000__s0: score=0.00 spent=229299/300000 halted (23s, eta 1m)
+[20/28] single__livesqlbench__disaster_7__c300000__s0: score=0.00 spent=85230/300000 (33s, eta 1m)
+[21/28] debate__livesqlbench__gaming_8__c300000__s0: score=0.00 spent=209449/300000 halted (36s, eta 1m)
+[22/28] supervisor_worker__livesqlbench__museum_6__c300000__s0: score=0.00 spent=294244/300000 halted (130s, eta 1m)
+[23/28] single__livesqlbench__gaming_8__c300000__s0: score=1.00 spent=287771/300000 halted (64s, eta 0m)
+[24/28] supervisor_worker__livesqlbench__cross_db_1__c300000__s0: score=1.00 spent=214809/300000 halted (86s, eta 0m)
+[25/28] best_of_n__livesqlbench__disaster_7__c300000__s0: score=0.00 spent=228353/300000 halted (44s, eta 0m)
+[26/28] debate__livesqlbench__disaster_7__c300000__s0: score=0.00 spent=191489/300000 halted (46s, eta 0m)
+[27/28] supervisor_worker__livesqlbench__gaming_8__c300000__s0: score=1.00 spent=262111/300000 (83s, eta 0m)
+[28/28] supervisor_worker__livesqlbench__disaster_7__c300000__s0: score=0.00 spent=281761/300000 halted (111s, eta 0m)
+results: runs/pilot-deepseek-livesql/results.csv
+total=28, skipped=0, ok=28, error=0, not_started=0

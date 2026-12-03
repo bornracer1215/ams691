@@ -425,6 +425,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ]
         by_id = {t.id: t for t in tasks}
         missing = [t for t in wanted if t not in by_id]
+        if missing and hasattr(benchmark, "load_ids"):  # outside its subset
+            try:
+                by_id.update((t.id, t) for t in benchmark.load_ids(missing))
+            except KeyError:
+                pass
+            missing = [t for t in wanted if t not in by_id]
         if missing:
             raise SystemExit(f"no such tasks: {', '.join(missing)}")
         tasks = [by_id[t] for t in wanted]

@@ -14,7 +14,13 @@ import pytest
 from conftest import requires_podman
 
 from dop.sandbox import TOOL_OUTPUT_CHARS
-from dop.tasks.livesqlbench import SUBSET, LiveSQLBench, find_knowledge, gold_path
+from dop.tasks.livesqlbench import (
+    SUBSET,
+    VETTED,
+    LiveSQLBench,
+    find_knowledge,
+    gold_path,
+)
 
 
 @pytest.fixture(scope="module")
@@ -218,3 +224,30 @@ def test_one_shot_prompt_still_available():
     t = LiveSQLBench(agentic=False).load(require_gold=False)[0]
     assert t.prompt.rstrip().endswith("```sqlite")
     assert [x.name for x in t.tools] == ["sql"]
+
+
+def test_vetted_tasks_are_four_query_tasks_per_tier():
+    bench = LiveSQLBench()
+    assert {k: len(v) for k, v in VETTED.items()} == {
+        "simple": 4,
+        "moderate": 4,
+        "challenging": 4,
+    }
+    ids = [i for ids in VETTED.values() for i in ids]
+    tasks = bench.load_ids(ids, require_gold=False)
+    assert [t.id for t in tasks] == [f"livesqlbench/{i}" for i in ids]
+    for tier, tier_ids in VETTED.items():
+        for t in tasks:
+            if t.id.split("/")[1] in tier_ids:
+                assert t.category == tier, t.id
+    assert len(bench.load(require_gold=False)) == 60  # load() stays the subset
+
+
+def test_load_ids_rejects_unknown_and_management_tasks():
+    bench = LiveSQLBench()
+    with pytest.raises(KeyError, match="nope_1"):
+        bench.load_ids(["nope_1"], require_gold=False)
+    rows = bench._rows()
+    management = next(i for i, r in rows.items() if r["category"] == "Management")
+    with pytest.raises(KeyError):
+        bench.load_ids([management], require_gold=False)
