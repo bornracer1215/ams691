@@ -1,0 +1,13 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+model deepseek/deepseek-v4.1-flash, context window 1048576
+120 runs, 0 already done, 120 to run
+[1/120] single__classeval_pro__4__c30000__s0: score=1.00 spent=5574/30000 (7s, eta 14m)
+[2/120] best_of_n__classeval_pro__4__c30000__s0: score=0.90 spent=10047/30000 halted (8s, eta 8m)
+[3/120] single__classeval_pro__0__c30000__s0: score=0.90 spent=5578/30000 (8s, eta 5m)
+[4/120] debate__classeval_pro__4__c30000__s0: score=0.90 spent=14885/30000 halted (9s, eta 5m)
+[5/120] debate__classeval_pro__0__c30000__s0: score=0.90 spent=14051/30000 halted (10s, eta 4m)
+[6/120] best_of_n__classeval_pro__0__c30000__s0: score=0.90 spent=9657/30000 halted (11s, eta 3m)
+[7/120] single__classeval_pro__6__c30000__s0: score=0.80 spent=5172/30000 (6s, eta 3m)
+[8/120] best_of_n__classeval_pro__6__c30000__s0: score=1.00 spent=9829/30000 halted (6s, eta 3m)
+[9/120] supervisor_worker__classeval_pro__0__c30000__s0: score=0.90 spent=14049/30000 halted (15s, eta 3m)
+[10/120] debate__classeval_pro__6__c30000__s0: score=0.80 spent=16708/30000 halted (9s, eta 3m)
