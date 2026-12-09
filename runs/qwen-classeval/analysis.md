@@ -12,10 +12,14 @@
 | 30,000 | best_of_n | 30 | 1 | 0.688 [0.56, 0.80] | -0.037 [-0.13, 0.05] | 0.935 | 12,554 | 100% | dominated |
 | 30,000 | supervisor_worker | 30 | 1 | 0.583 [0.45, 0.71] | -0.142 [-0.28, -0.01] | 0.160 | 19,771 | 97% | dominated |
 | 30,000 | debate | 30 | 1 | 0.678 [0.55, 0.80] | -0.046 [-0.17, 0.07] | 0.935 | 20,667 | 100% | dominated |
-| 60,000 | single | 30 | 1 | 0.728 [0.61, 0.83] |  |  | 18,172 | 10% | yes |
-| 60,000 | best_of_n | 30 | 1 | 0.738 [0.62, 0.85] | +0.010 [-0.12, 0.13] | 1.000 | 30,661 | 90% | yes |
+| 60,000 | single | 30 | 1 | 0.728 [0.61, 0.83] |  |  | 18,172 | 10% | dominated |
+| 60,000 | best_of_n | 30 | 1 | 0.738 [0.62, 0.85] | +0.010 [-0.12, 0.13] | 1.000 | 30,661 | 90% | dominated |
 | 60,000 | supervisor_worker | 30 | 1 | 0.729 [0.60, 0.85] | +0.000 [-0.12, 0.12] | 1.000 | 37,251 | 70% | dominated |
 | 60,000 | debate | 30 | 1 | 0.685 [0.54, 0.81] | -0.043 [-0.15, 0.05] | 1.000 | 30,481 | 100% | dominated |
+| 120,000 | single | 30 | 1 | 0.748 [0.64, 0.85] |  |  | 17,290 | 3% | yes |
+| 120,000 | best_of_n | 30 | 1 | 0.791 [0.68, 0.89] | +0.043 [-0.06, 0.15] | 0.969 | 42,252 | 47% | yes |
+| 120,000 | supervisor_worker | 30 | 1 | 0.681 [0.55, 0.81] | -0.067 [-0.19, 0.06] | 0.969 | 51,684 | 40% | dominated |
+| 120,000 | debate | 30 | 1 | 0.754 [0.63, 0.86] | +0.005 [-0.11, 0.12] | 0.969 | 56,805 | 97% | dominated |
 
 ### large
 
@@ -29,6 +33,10 @@
 | 60,000 | best_of_n | 10 | 1 | 0.828 [0.62, 0.97] | -0.017 [-0.26, 0.15] | 1.000 | 33,256 | 90% | dominated |
 | 60,000 | supervisor_worker | 10 | 1 | 0.813 [0.60, 0.97] | -0.033 [-0.28, 0.15] | 1.000 | 41,017 | 90% | dominated |
 | 60,000 | debate | 10 | 1 | 0.835 [0.64, 0.96] | -0.011 [-0.26, 0.16] | 1.000 | 33,598 | 100% | dominated |
+| 120,000 | single | 10 | 1 | 0.743 [0.54, 0.90] |  |  | 9,400 | 0% | dominated |
+| 120,000 | best_of_n | 10 | 1 | 0.823 [0.61, 0.97] | +0.079 [-0.15, 0.31] | 1.000 | 38,345 | 30% | dominated |
+| 120,000 | supervisor_worker | 10 | 1 | 0.757 [0.54, 0.93] | +0.013 [-0.24, 0.29] | 1.000 | 49,849 | 40% | dominated |
+| 120,000 | debate | 10 | 1 | 0.823 [0.62, 0.96] | +0.079 [-0.15, 0.32] | 1.000 | 53,736 | 100% | dominated |
 
 ### medium
 
@@ -42,6 +50,10 @@
 | 60,000 | best_of_n | 10 | 1 | 0.686 [0.46, 0.89] | -0.097 [-0.36, 0.16] | 1.000 | 28,309 | 80% | dominated |
 | 60,000 | supervisor_worker | 10 | 1 | 0.849 [0.71, 0.96] | +0.066 [-0.11, 0.28] | 1.000 | 35,112 | 60% | dominated |
 | 60,000 | debate | 10 | 1 | 0.684 [0.44, 0.91] | -0.099 [-0.26, 0.00] | 0.750 | 29,888 | 100% | dominated |
+| 120,000 | single | 10 | 1 | 0.898 [0.78, 0.98] |  |  | 16,122 | 0% | yes |
+| 120,000 | best_of_n | 10 | 1 | 0.909 [0.78, 0.99] | +0.010 [-0.04, 0.07] | 0.812 | 43,457 | 50% | yes |
+| 120,000 | supervisor_worker | 10 | 1 | 0.719 [0.50, 0.90] | -0.179 [-0.35, -0.04] | 0.188 | 42,713 | 20% | dominated |
+| 120,000 | debate | 10 | 1 | 0.720 [0.50, 0.92] | -0.179 [-0.37, -0.03] | 0.188 | 58,217 | 90% | dominated |
 
 ### small
 
@@ -55,11 +67,15 @@
 | 60,000 | best_of_n | 10 | 1 | 0.700 [0.49, 0.88] | +0.143 [0.03, 0.28] | 0.188 | 30,418 | 100% | yes |
 | 60,000 | supervisor_worker | 10 | 1 | 0.525 [0.27, 0.77] | -0.032 [-0.22, 0.15] | 1.000 | 35,626 | 60% | dominated |
 | 60,000 | debate | 10 | 1 | 0.536 [0.29, 0.78] | -0.021 [-0.19, 0.14] | 1.000 | 27,958 | 100% | dominated |
+| 120,000 | single | 10 | 1 | 0.603 [0.40, 0.79] |  |  | 26,347 | 10% | yes |
+| 120,000 | best_of_n | 10 | 1 | 0.642 [0.44, 0.83] | +0.039 [-0.16, 0.21] | 1.000 | 44,953 | 60% | dominated |
+| 120,000 | supervisor_worker | 10 | 1 | 0.568 [0.30, 0.82] | -0.034 [-0.26, 0.16] | 1.000 | 62,489 | 60% | dominated |
+| 120,000 | debate | 10 | 1 | 0.719 [0.50, 0.90] | +0.116 [0.00, 0.25] | 0.562 | 58,463 | 100% | yes |
 
 ## Caveats
 
 - Qwen3.5-9B via OpenRouter, pinned to DeepInfra bf16 **priority** (`deepinfra/bf16/priority`): the standard deepinfra/bf16 endpoint rate-limited most multi-agent runs (HTTP 429), so the batch was restarted from scratch on priority; every run here is on that endpoint. Context window 262k (vLLM runs had 32k; no run comes near either at these caps). Prompt counts are calibrated estimates (no tokenizer endpoint on OpenRouter); overshoot totals 167 tokens over 120 runs.
-- Thinking off, seed 0, 2048-token replies, provider-default temperature, --max-steps 20 (as earlier ClassEval runs; no run hit it at 30k or 60k).
+- Thinking off, seed 0, 2048-token replies, provider-default temperature, --max-steps 20 (as earlier ClassEval runs; no run hit it at 30k, 60k or 120k).
 - Same 30 tasks as runs/b_classeval (--tasks 30). On the 6 pilot tasks, means differ from the vLLM pilot2 at 30k by up to 0.23 (Supervisor-Worker 0.68 vLLM vs 0.45 here): a different serving stack and sampling, one seed.
 - "Halted" counts runs where any agent was forced to answer; at 30k nearly every multi-agent run has a sub-agent forced by its share of the budget.
 - Supervisor-Worker's 6 zero scores: a merged class that fails every test (0, 26, 32, 46), a syntax error (76), and no answer (92).
