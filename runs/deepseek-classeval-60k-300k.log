@@ -30,3 +30,5 @@ model deepseek/deepseek-v4.1-flash, context window 1048576
 [27/360] supervisor_worker__classeval_pro__11__c60000__s0: score=0.54 spent=29493/60000 (34s, eta 12m)
 [28/360] supervisor_worker__classeval_pro__17__c60000__s0: score=0.94 spent=12506/60000 (15s, eta 11m)
 [29/360] best_of_n__classeval_pro__19__c60000__s0: score=0.93 spent=21538/60000 (15s, eta 12m)
+[30/360] single__classeval_pro__22__c60000__s0: score=1.00 spent=8090/60000 (12s, eta 12m)
+[31/360] debate__classeval_pro__19__c60000__s0: score=0.93 spent=24366/60000 halted (14s, eta 12m)
