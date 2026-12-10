@@ -1,0 +1,29 @@
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+model deepseek/deepseek-v4.1-flash, context window 1048576
+24 runs, 0 already done, 24 to run
+[1/24] single__livesqlbench__gaming_4__c300000__s0: score=0.00 spent=38692/300000 (12s, eta 5m)
+[2/24] single__livesqlbench__cybermarket_4__c300000__s0: score=1.00 spent=21541/300000 (12s, eta 2m)
+[3/24] debate__livesqlbench__gaming_4__c300000__s0: score=1.00 spent=107373/300000 halted (17s, eta 2m)
+[4/24] best_of_n__livesqlbench__cybermarket_4__c300000__s0: score=1.00 spent=55673/300000 (18s, eta 2m)
+[5/24] supervisor_worker__livesqlbench__gaming_4__c300000__s0: score=1.00 spent=52924/300000 (18s, eta 1m)
+[6/24] best_of_n__livesqlbench__gaming_4__c300000__s0: score=1.00 spent=213744/300000 halted (20s, eta 1m)
+[7/24] debate__livesqlbench__cybermarket_4__c300000__s0: score=1.00 spent=82333/300000 (20s, eta 1m)
+[8/24] single__livesqlbench__credit_10__c300000__s0: score=0.00 spent=53524/300000 (15s, eta 1m)
+[9/24] best_of_n__livesqlbench__credit_10__c300000__s0: score=0.00 spent=174101/300000 (22s, eta 1m)
+[10/24] single__livesqlbench__cybermarket_5__c300000__s0: score=1.00 spent=46609/300000 (19s, eta 1m)
+[11/24] supervisor_worker__livesqlbench__cybermarket_4__c300000__s0: score=0.00 spent=81541/300000 (44s, eta 1m)
+[12/24] debate__livesqlbench__credit_10__c300000__s0: score=0.00 spent=136458/300000 halted (31s, eta 1m)
+[13/24] debate__livesqlbench__cybermarket_5__c300000__s0: score=1.00 spent=104212/300000 halted (23s, eta 1m)
+[14/24] best_of_n__livesqlbench__cross_db_8__c300000__s0: score=1.00 spent=135415/300000 (23s, eta 1m)
+[15/24] supervisor_worker__livesqlbench__credit_10__c300000__s0: score=0.00 spent=145624/300000 halted (45s, eta 1m)
+[16/24] best_of_n__livesqlbench__cybermarket_5__c300000__s0: score=0.00 spent=172145/300000 halted (43s, eta 1m)
+[17/24] debate__livesqlbench__cross_db_8__c300000__s0: score=0.00 spent=140748/300000 halted (29s, eta 1m)
+[18/24] supervisor_worker__livesqlbench__cybermarket_5__c300000__s0: score=1.00 spent=111419/300000 halted (64s, eta 0m)
+[19/24] best_of_n__livesqlbench__museum_1__c300000__s0: score=1.00 spent=234047/300000 halted (35s, eta 0m)
+[20/24] supervisor_worker__livesqlbench__cross_db_8__c300000__s0: score=0.00 spent=167278/300000 halted (57s, eta 0m)
+[21/24] debate__livesqlbench__museum_1__c300000__s0: score=1.00 spent=176041/300000 halted (40s, eta 0m)
+[22/24] single__livesqlbench__museum_1__c300000__s0: score=0.00 spent=291293/300000 halted (64s, eta 0m)
+[23/24] supervisor_worker__livesqlbench__museum_1__c300000__s0: score=1.00 spent=288891/300000 halted (91s, eta 0m)
+[24/24] single__livesqlbench__cross_db_8__c300000__s0: score=0.00 spent=290941/300000 halted (132s, eta 0m)
+results: runs/pilot-deepseek-livesql/results.csv
+total=24, skipped=0, ok=24, error=0, not_started=0

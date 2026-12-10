@@ -1,9 +1,11 @@
 """The ReAct loop, against the mock client and a fake tool."""
 
+import json
+
 from dop.agent import FORCE_FINAL, NUDGE, SUBMITTED, conversation, react
 from dop.clients.base import ToolCall
 from dop.clients.mock import MockClient
-from dop.meter import BudgetLedger, MeteredClient
+from dop.meter import BudgetLedger, MeteredClient, RunMeta, TraceWriter
 from dop.tasks.base import Tool, string_param
 
 CALC = Tool(
@@ -73,6 +75,31 @@ def test_step_limit_forces_a_final_answer():
     assert (r.answer, r.source, r.steps) == ("forced", "forced", 4)
     assert r.halted
     assert mock.offered[-1] == (["calc", "submit"], ["submit"])  # only submit allowed
+
+
+def test_the_run_sets_every_agents_step_limit(tmp_path):
+    ledger = BudgetLedger(100_000)
+    mock = MockClient(completion_tokens=20, responder=stubborn)
+    trace = TraceWriter(
+        tmp_path / "t.jsonl",
+        RunMeta("r", "single", "t/1", "x", "tool_feedback", 100_000, "mock"),
+    )
+    root = MeteredClient(mock, ledger, default_max_output_tokens=64, trace=trace)
+    root.max_steps = 4
+    worker = root.for_agent("worker")  # sub-agents inherit it
+    assert worker.max_steps == 4
+    assert react(worker, conversation("", "q"), [CALC]).steps == 5  # + forced
+    assert react(root, conversation("", "q"), [CALC], max_steps=2).steps == 3
+    trace.close()
+    halts = [
+        json.loads(line)
+        for line in (tmp_path / "t.jsonl").read_text().splitlines()
+        if '"halt"' in line
+    ]
+    assert [(h["agent_id"], h["reason"]) for h in halts] == [
+        ("worker", "step_limit"),
+        ("root", "step_limit"),
+    ]
 
 
 def test_low_budget_forces_a_final_answer_within_the_cap():

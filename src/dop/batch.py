@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from .agent import MAX_STEPS
 from .clients.base import LLMClient
 from .runner import RunConfig, run_id, run_one
 from .tasks.base import Benchmark, Task
@@ -75,6 +76,8 @@ RESULT_FIELDS = [
     "overshoot",
     "context_halts",
     "budget_halts",
+    "step_halts",
+    "max_steps",
     "submits_rejected",
     "wall_s",
 ]
@@ -142,6 +145,7 @@ def build_jobs(
                 temperature=base.temperature,
                 thinking_budget=base.thinking_budget,
                 max_output_tokens=base.max_output_tokens,
+                max_steps=base.max_steps,
                 out_dir=base.out_dir,
             )
             for task in tasks:
@@ -297,6 +301,7 @@ def _row(path: Path) -> dict[str, Any] | None:
     if not recs or recs[0].get("kind") != "run_start":
         return None
     meta = recs[0]["meta"]
+    extra = meta.get("extra") or {}
     end = recs[-1] if recs[-1].get("kind") == "run_end" else None
     halts = [r for r in recs if r.get("kind") == "halt"]
     ledger = (end or {}).get("ledger") or {}
@@ -323,6 +328,13 @@ def _row(path: Path) -> dict[str, Any] | None:
         "overshoot": ledger.get("overshoot"),
         "context_halts": sum(h.get("reason") == "context_window" for h in halts),
         "budget_halts": sum(h.get("reason") == "budget_exhausted" for h in halts),
+        # traced since max_steps became a setting; blank for older traces
+        "step_halts": (
+            sum(h.get("reason") == "step_limit" for h in halts)
+            if "max_steps" in extra
+            else None
+        ),
+        "max_steps": extra.get("max_steps", MAX_STEPS),
         "submits_rejected": sum(r.get("kind") == "submit_rejected" for r in recs),
         "wall_s": recs[-1].get("t"),
     }
@@ -340,6 +352,10 @@ def make_llm(provider: str, model: str | None) -> LLMClient:
         from .clients.gemini import GeminiClient
 
         return GeminiClient(model) if model else GeminiClient()
+    if provider == "openrouter":
+        from .clients.openrouter import OpenRouterClient
+
+        return OpenRouterClient(model=model)
     raise SystemExit(f"unknown provider {provider!r}")
 
 
@@ -359,7 +375,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--topologies", default=",".join(TOPOLOGIES))
     p.add_argument("--caps", type=_ints, default=[60_000])
     p.add_argument("--seeds", type=_ints, default=[0])
-    p.add_argument("--provider", default="vllm", choices=["vllm", "gemini"])
+    p.add_argument(
+        "--provider", default="vllm", choices=["vllm", "gemini", "openrouter"]
+    )
     p.add_argument("--model", help="default: the provider's (vLLM: what it serves)")
     p.add_argument(
         "--thinking-budget",
@@ -372,6 +390,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--temperature",
         type=float,
         help="default: the provider's; must be > 0 for Best-of-N/Debate",
+    )
+    p.add_argument(
+        "--max-steps",
+        type=int,
+        default=MAX_STEPS,
+        help=f"steps each agent may take before it must answer (default {MAX_STEPS})",
     )
     p.add_argument("--workers", type=int, default=8, help="runs in parallel")
     p.add_argument("--out", type=Path, default=Path("runs"))
@@ -401,6 +425,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         ]
         by_id = {t.id: t for t in tasks}
         missing = [t for t in wanted if t not in by_id]
+        if missing and hasattr(benchmark, "load_ids"):  # outside its subset
+            try:
+                by_id.update((t.id, t) for t in benchmark.load_ids(missing))
+            except KeyError:
+                pass
+            missing = [t for t in wanted if t not in by_id]
         if missing:
             raise SystemExit(f"no such tasks: {', '.join(missing)}")
         tasks = [by_id[t] for t in wanted]
@@ -412,6 +442,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         temperature=a.temperature,
         thinking_budget=a.thinking_budget,
         max_output_tokens=a.max_output_tokens,
+        max_steps=a.max_steps,
         out_dir=a.out,
     )
     jobs = build_jobs(tasks, names, a.caps, a.seeds, base)

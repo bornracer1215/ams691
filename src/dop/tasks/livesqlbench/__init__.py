@@ -38,9 +38,11 @@ hidden tests, at grading. Every lookup's output fits TOOL_OUTPUT_CHARS
 
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
+from collections.abc import Sequence
 from pathlib import Path
 
 from ...sandbox import describe, run_python
@@ -84,6 +86,21 @@ SUBSET: dict[str, list[str]] = {
     ],
 }  # fmt: skip
 
+# Twelve tasks whose gold we checked by hand, 4 per tier: run with
+# --task-ids <these>. For each, the gold SQL was read against every
+# knowledge entry the question uses (and those they build on), run on the
+# database (non-empty, no fan-out duplicates, no LIMIT without ORDER BY,
+# no integer division truncating a ratio) and scored 1.0 by our grader;
+# then DeepSeek V4.1 Flash ran every topology on it, and every failure
+# was traced to the model, not the gold (runs/pilot-deepseek-livesql).
+# insider_4 is not in SUBSET: SUBSET's challenging tier had too few clean
+# ones. Rejected along the way, with the reason, in runs/livesql-vetting.md.
+VETTED: dict[str, list[str]] = {
+    "simple": ["gaming_4", "cybermarket_4", "museum_6", "disaster_1"],
+    "moderate": ["cybermarket_5", "disaster_2", "cross_db_1", "robot_4"],
+    "challenging": ["cross_db_8", "museum_1", "gaming_8", "insider_4"],
+}
+
 # Upstream's baseline prompt (live_sql_bench_sqlite/prompt/baseline.py),
 # verbatim, including the trailing open ```sqlite fence it ends with.
 # (\x20 is a trailing space upstream has; spelled out so editors keep it.)
@@ -118,6 +135,47 @@ Look up what you need with your functions: schema(table) gives a table's columns
 Your final answer is the SQLite that solves the task, enclosed in '```sqlite\n[Your Generated SQLs]\n```'. Use semicolons to separate multiple statements."""
 
 _RESULT_TAG = "__DOP_RESULT__"
+
+
+def _norm(name: str) -> str:
+    """Case, spacing and punctuation folded: "Battery-Efficiency  ratio"
+    and "battery efficiency ratio" are the same name."""
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", name.lower()).split())
+
+
+def _full_form(name: str) -> str:
+    """The name without a trailing abbreviation: "Battery Efficiency Ratio
+    (BER)" -> "Battery Efficiency Ratio"."""
+    return re.sub(r"\s*\([^()]*\)\s*$", "", name)
+
+
+def find_knowledge(kb: dict[str, dict], name: str) -> tuple[dict | None, str]:
+    """The entry `name` refers to, or None and an error for the agent.
+
+    Matched on the full form: the stored name, or the stored name without
+    its trailing abbreviation ("Battery Efficiency Ratio" finds "Battery
+    Efficiency Ratio (BER)"), ignoring case, spacing and punctuation. An
+    abbreviation alone ("BER") does not match: two entries can share one
+    (alien has two BFRs). A 9B model spent whole runs asking for names
+    without their abbreviation. A miss is answered with the closest
+    names, never with a guessed definition.
+    """
+    if name in kb:
+        return kb[name], ""
+    want = _norm(name)
+    for full, entry in kb.items():
+        if _norm(full) == want:
+            return entry, ""
+    short = [full for full in kb if _norm(_full_form(full)) == want]
+    if len(short) == 1:
+        return kb[short[0]], ""
+    if short:
+        return None, f"error: ambiguous name. Use one of: {'; '.join(short)}."
+    by_norm = {_norm(full): full for full in kb}
+    close = difflib.get_close_matches(want, by_norm, n=3, cutoff=0.6)
+    hint = f" Closest: {'; '.join(by_norm[c] for c in close)}." if close else ""
+    return None, f"error: no such knowledge.{hint} Call knowledge() for all names."
+
 
 # Runs inside the container, next to upstream's evaluator files, db.sqlite
 # (a copy of the task's database) and task.json. Mirrors upstream's
@@ -209,26 +267,44 @@ class LiveSQLBench:
     def load(self, require_gold: bool = True) -> list[Task]:
         """The 60 subset tasks. Without the gold file (require_gold=False)
         tasks still carry their prompts but cannot be graded."""
-        rows = {
-            r["instance_id"]: r
-            for r in _jsonl(self._dataset_file("livesqlbench_data_sqlite.jsonl"))
-        }
+        return self._load(
+            [(t, i) for t, ids in SUBSET.items() for i in ids], require_gold
+        )
+
+    def load_ids(self, ids: Sequence[str], require_gold: bool = True) -> list[Task]:
+        """Any Query tasks by id ("insider_4" or "livesqlbench/insider_4"),
+        in or out of the subset: how batch --task-ids reaches VETTED tasks
+        outside it. Category is the dataset's difficulty tier."""
+        rows = self._rows()
+        wanted = [i.split("/")[-1] for i in ids]
+        unknown = [i for i in wanted if rows.get(i, {}).get("category") != "Query"]
+        if unknown:
+            raise KeyError(f"not LiveSQLBench Query tasks: {', '.join(unknown)}")
+        return self._load(
+            [(rows[i]["difficulty_tier"].lower(), i) for i in wanted], require_gold
+        )
+
+    def _rows(self) -> dict[str, dict]:
+        path = self._dataset_file("livesqlbench_data_sqlite.jsonl")
+        return {r["instance_id"]: r for r in _jsonl(path)}
+
+    def _load(self, order: list[tuple[str, str]], require_gold: bool) -> list[Task]:
+        rows = self._rows()
         gold = self._load_gold(require_gold)
         tasks = []
-        for tier, ids in SUBSET.items():
-            for iid in ids:
-                row = {**rows[iid], **gold.get(iid, {})}
-                tasks.append(
-                    Task(
-                        id=f"{self.name}/{iid}",
-                        benchmark=self.name,
-                        prompt=self._prompt(row),
-                        category=tier,
-                        shape="tool_feedback",
-                        data=row,
-                        tools=self._tools(row["selected_database"]),
-                    )
+        for tier, iid in order:
+            row = {**rows[iid], **gold.get(iid, {})}
+            tasks.append(
+                Task(
+                    id=f"{self.name}/{iid}",
+                    benchmark=self.name,
+                    prompt=self._prompt(row),
+                    category=tier,
+                    shape="tool_feedback",
+                    data=row,
+                    tools=self._tools(row["selected_database"]),
                 )
+            )
         return tasks
 
     def grade(self, task: Task, answer: str) -> GradeResult:
@@ -365,12 +441,9 @@ class LiveSQLBench:
 
         def knowledge_definition(args: dict) -> str:
             kb = self._knowledge(db)
-            name = str(args.get("name", "")).strip()
-            entry = kb.get(name) or next(
-                (v for k, v in kb.items() if k.lower() == name.lower()), None
-            )
+            entry, error = find_knowledge(kb, str(args.get("name", "")))
             if entry is None:
-                return "error: no such knowledge. Call knowledge() for the names."
+                return error
             visible = ["knowledge", "description", "definition"]
             out = {f: entry[f] for f in visible if f in entry}
             children = entry.get("children_knowledge")

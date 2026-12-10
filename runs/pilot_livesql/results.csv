@@ -1,0 +1,13 @@
+run_id,status,topology,task_id,task_category,cap,seed,model,score,solved,halted,answered,spent,utilization,calls,prompt_tokens,completion_tokens,thinking_tokens,overshoot,context_halts,budget_halts,submits_rejected,wall_s
+best_of_n__livesqlbench__alien_2__c120000__s0,ok,best_of_n,livesqlbench/alien_2,simple,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,78645,0.6554,33,75235,2860,550,0,0,0,0,153.6183
+best_of_n__livesqlbench__alien_4__c30000__s0,ok,best_of_n,livesqlbench/alien_4,moderate,30000,0,gemini-3.5-flash-lite,0.0,False,True,True,7669,0.2556,7,6890,779,0,0,0,0,0,36.0272
+best_of_n__livesqlbench__crypto_7__c120000__s0,ok,best_of_n,livesqlbench/crypto_7,challenging,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,87801,0.7317,34,85093,2588,120,0,0,0,0,34.7617
+debate__livesqlbench__alien_2__c120000__s0,ok,debate,livesqlbench/alien_2,simple,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,47492,0.3958,21,45782,1710,0,0,0,0,0,59.502
+debate__livesqlbench__alien_4__c30000__s0,ok,debate,livesqlbench/alien_4,moderate,30000,0,gemini-3.5-flash-lite,0.0,False,True,True,13901,0.4634,9,12581,1320,0,0,0,0,0,44.9072
+debate__livesqlbench__crypto_7__c120000__s0,ok,debate,livesqlbench/crypto_7,challenging,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,68364,0.5697,22,64026,4338,0,0,0,0,0,108.9247
+single__livesqlbench__alien_2__c120000__s0,ok,single,livesqlbench/alien_2,simple,120000,0,gemini-3.5-flash-lite,0.0,False,False,True,27438,0.2286,11,26108,1330,0,0,0,0,0,79.9583
+single__livesqlbench__alien_4__c30000__s0,ok,single,livesqlbench/alien_4,moderate,30000,0,gemini-3.5-flash-lite,0.0,False,True,True,22769,0.759,9,22321,448,0,0,0,0,0,42.4358
+single__livesqlbench__crypto_7__c120000__s0,ok,single,livesqlbench/crypto_7,challenging,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,102546,0.8546,21,101509,1037,0,0,0,0,0,153.5351
+supervisor_worker__livesqlbench__alien_2__c120000__s0,ok,supervisor_worker,livesqlbench/alien_2,simple,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,69961,0.583,27,67454,2507,0,0,0,0,0,168.2233
+supervisor_worker__livesqlbench__alien_4__c30000__s0,ok,supervisor_worker,livesqlbench/alien_4,moderate,30000,0,gemini-3.5-flash-lite,0.0,False,True,True,22892,0.7631,9,22305,587,0,0,0,0,0,44.2693
+supervisor_worker__livesqlbench__crypto_7__c120000__s0,ok,supervisor_worker,livesqlbench/crypto_7,challenging,120000,0,gemini-3.5-flash-lite,0.0,False,True,True,108439,0.9037,28,106327,2112,0,0,0,0,0,97.3105

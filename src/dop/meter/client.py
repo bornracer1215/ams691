@@ -30,6 +30,7 @@ class MeteredClient:
         thinking_budget: int = 0,
         temperature: float | None = None,
         seed: int | None = None,
+        max_steps: int | None = None,
     ) -> None:
         self.client = client
         self.ledger = ledger
@@ -39,6 +40,8 @@ class MeteredClient:
         self.thinking_budget = thinking_budget
         self.temperature = temperature
         self.seed = seed
+        # steps each agent may take; None: agent.MAX_STEPS
+        self.max_steps = max_steps
 
     def for_agent(
         self, agent_id: str, *, ledger: BudgetLedger | None = None
@@ -63,6 +66,7 @@ class MeteredClient:
             thinking_budget=self.thinking_budget,
             temperature=self.temperature,
             seed=seed,
+            max_steps=self.max_steps,
         )
 
     @property
